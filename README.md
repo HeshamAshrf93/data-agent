@@ -22,6 +22,15 @@ Ask in Arabic, Egyptian/Gulf dialect, Franco-Arabic or English:
 
 **KPI:** execution accuracy ≥ 85% on the eval set, 0 attacks passing, 0 PII leaks.
 
+## Roadmap
+| Version | Scope | AI skills shown |
+|---|---|---|
+| **v1** | NL2SQL + compliance RAG, reports (PDF/Word), exports (CSV/Excel/JSON), data catalog | LLM agents, RAG, evals, security |
+| **v2** | ML tools the agent can call: **loan-default prediction** (+ SHAP explanations) and **fraud / structuring anomaly detection**; data ingestion + quality checks | Classical ML, explainability, MLOps basics |
+| **v3** | **Cash-demand forecasting** per branch (deep learning, time series), **Arabic NLP** (complaint / transaction-description classification), **document CV** (OCR of synthetic KYC docs & cheques → structured data), ETL with human approval, dashboard | Deep learning, NLP, computer vision |
+
+Every model ships with its own eval (AUC / F1 / MAPE / CER) and is exposed to the agent as a tool with read-only permissions.
+
 ## Agent core (`agent/`)
 ```
 guard ─┬─ refuse ───────────────────────────────────────────────────────────┐
