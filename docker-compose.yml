@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: bank
+    ports:
+      - "127.0.0.1:5432:5432"     # local only
+    volumes:
+      - ./domains/bank/db/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./domains/bank/db/02_views_roles.sql:/docker-entrypoint-initdb.d/02_views_roles.sql:ro
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
