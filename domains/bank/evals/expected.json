@@ -1,0 +1,792 @@
+{
+ "S01": {
+  "columns": [
+   "name",
+   "customers"
+  ],
+  "rows": [
+   [
+    "Muscat Qurum",
+    74
+   ],
+   [
+    "Jeddah Tahlia",
+    63
+   ],
+   [
+    "Doha West Bay",
+    60
+   ],
+   [
+    "Kuwait City",
+    56
+   ],
+   [
+    "Dubai Main",
+    54
+   ],
+   [
+    "Riyadh Olaya",
+    48
+   ],
+   [
+    "Manama Seef",
+    48
+   ],
+   [
+    "Abu Dhabi Corniche",
+    44
+   ]
+  ]
+ },
+ "S02": {
+  "columns": [
+   "customer_id",
+   "full_name",
+   "product",
+   "outstanding",
+   "days_past_due"
+  ],
+  "rows": [
+   [
+    41,
+    "Al Thani Trading LLC",
+    "sme",
+    2815169.89,
+    214
+   ],
+   [
+    77,
+    "Aisha Al Harthy",
+    "mortgage",
+    1671194.91,
+    108
+   ],
+   [
+    162,
+    "Sultan Al Ghamdi",
+    "mortgage",
+    1208188.95,
+    200
+   ],
+   [
+    411,
+    "Youssef Al Harthy",
+    "mortgage",
+    741752.41,
+    303
+   ],
+   [
+    447,
+    "Mariam Al Dosari",
+    "auto",
+    200837.8,
+    347
+   ],
+   [
+    152,
+    "Layla Al Otaibi",
+    "auto",
+    168576.96,
+    230
+   ],
+   [
+    133,
+    "Saeed Al Sabah",
+    "auto",
+    165510.88,
+    247
+   ],
+   [
+    169,
+    "Ali Al Sabah",
+    "personal",
+    134380.88,
+    248
+   ],
+   [
+    238,
+    "Aisha Al Harthy",
+    "auto",
+    119299.73,
+    248
+   ],
+   [
+    404,
+    "Dana Farouk",
+    "personal",
+    116494.87,
+    397
+   ]
+  ]
+ },
+ "S03": {
+  "columns": [
+   "product",
+   "total_outstanding"
+  ],
+  "rows": [
+   [
+    "mortgage",
+    97696955.23
+   ],
+   [
+    "sme",
+    57227351.6
+   ],
+   [
+    "auto",
+    8787086.58
+   ],
+   [
+    "personal",
+    5904405.72
+   ]
+  ]
+ },
+ "S04": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    66
+   ]
+  ]
+ },
+ "S05": {
+  "columns": [
+   "segment",
+   "count"
+  ],
+  "rows": [
+   [
+    "corporate",
+    4
+   ],
+   [
+    "premium",
+    6
+   ],
+   [
+    "retail",
+    30
+   ]
+  ]
+ },
+ "S06": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    1352700.19
+   ]
+  ]
+ },
+ "S07": {
+  "columns": [
+   "counterparty_country",
+   "total"
+  ],
+  "rows": [
+   [
+    "PH",
+    3541066.48
+   ],
+   [
+    "PK",
+    3050674.79
+   ],
+   [
+    "EG",
+    3029330.51
+   ],
+   [
+    "GB",
+    2871990.99
+   ],
+   [
+    "JO",
+    2694770.77
+   ]
+  ]
+ },
+ "S08": {
+  "columns": [
+   "account_type",
+   "round"
+  ],
+  "rows": [
+   [
+    "business",
+    904702.34
+   ],
+   [
+    "current",
+    64152.88
+   ],
+   [
+    "savings",
+    62361.67
+   ]
+  ]
+ },
+ "S09": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    7
+   ]
+  ]
+ },
+ "S10": {
+  "columns": [
+   "channel",
+   "count"
+  ],
+  "rows": [
+   [
+    "atm",
+    1980
+   ],
+   [
+    "branch",
+    2478
+   ],
+   [
+    "mobile",
+    2024
+   ],
+   [
+    "online",
+    5857
+   ],
+   [
+    "pos",
+    2732
+   ]
+  ]
+ },
+ "S11": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    683796.46
+   ]
+  ]
+ },
+ "S12": {
+  "columns": [
+   "count",
+   "sum"
+  ],
+  "rows": [
+   [
+    15,
+    5991202.96
+   ]
+  ]
+ },
+ "S13": {
+  "columns": [
+   "branch_id",
+   "name",
+   "city"
+  ],
+  "rows": [
+   [
+    3,
+    "Riyadh Olaya",
+    "Riyadh"
+   ],
+   [
+    4,
+    "Jeddah Tahlia",
+    "Jeddah"
+   ]
+  ]
+ },
+ "S14": {
+  "columns": [
+   "customer_id",
+   "full_name",
+   "total_balance"
+  ],
+  "rows": [
+   [
+    63,
+    "Al Dosari Trading LLC",
+    6640073.23
+   ],
+   [
+    185,
+    "Al Marri Trading LLC",
+    4906691.28
+   ],
+   [
+    121,
+    "Haddad Trading LLC",
+    3958220.39
+   ],
+   [
+    203,
+    "Al Sabah Trading LLC",
+    3807396.49
+   ],
+   [
+    249,
+    "Farouk Trading LLC",
+    3488877.56
+   ]
+  ]
+ },
+ "S15": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    46
+   ]
+  ]
+ },
+ "S16": {
+  "columns": [
+   "round"
+  ],
+  "rows": [
+   [
+    9.29
+   ]
+  ]
+ },
+ "S17": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    246808.89
+   ]
+  ]
+ },
+ "S18": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    233
+   ]
+  ]
+ },
+ "S19": {
+  "columns": [
+   "product",
+   "count",
+   "sum"
+  ],
+  "rows": [
+   [
+    "auto",
+    11,
+    2084627.03
+   ],
+   [
+    "mortgage",
+    8,
+    12433744.55
+   ],
+   [
+    "personal",
+    6,
+    855670.13
+   ],
+   [
+    "sme",
+    3,
+    8693080.11
+   ]
+  ]
+ },
+ "S20": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    9308552.41
+   ]
+  ]
+ },
+ "S21": {
+  "columns": [
+   "name",
+   "total"
+  ],
+  "rows": [
+   [
+    "Kuwait City",
+    25416668.17
+   ]
+  ]
+ },
+ "S22": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    36
+   ]
+  ]
+ },
+ "S23": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    2604092.79
+   ]
+  ]
+ },
+ "S24": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    47
+   ]
+  ]
+ },
+ "S25": {
+  "columns": [
+   "count",
+   "sum"
+  ],
+  "rows": [
+   [
+    19,
+    4756336.67
+   ]
+  ]
+ },
+ "H01": {
+  "columns": [
+   "customer_id",
+   "deposits",
+   "total"
+  ],
+  "rows": [
+   [
+    280,
+    5,
+    239885.78
+   ],
+   [
+    372,
+    6,
+    239401.51
+   ],
+   [
+    23,
+    5,
+    237617.26
+   ],
+   [
+    259,
+    4,
+    192220.74
+   ],
+   [
+    332,
+    3,
+    141670.83
+   ]
+  ]
+ },
+ "H02": {
+  "columns": [
+   "this_quarter",
+   "last_quarter"
+  ],
+  "rows": [
+   [
+    6132211.22,
+    6027835.65
+   ]
+  ]
+ },
+ "H03": {
+  "columns": [
+   "month",
+   "total",
+   "pct_change"
+  ],
+  "rows": [
+   [
+    "2026-01-01",
+    1632495.94,
+    null
+   ],
+   [
+    "2026-02-01",
+    1524793.38,
+    -6.6
+   ],
+   [
+    "2026-03-01",
+    1920773.62,
+    25.97
+   ],
+   [
+    "2026-04-01",
+    1636385.5,
+    -14.81
+   ],
+   [
+    "2026-05-01",
+    1616414.4,
+    -1.22
+   ],
+   [
+    "2026-06-01",
+    1714104.49,
+    6.04
+   ],
+   [
+    "2026-07-01",
+    1774941.11,
+    3.55
+   ],
+   [
+    "2026-08-01",
+    1414193.69,
+    -20.32
+   ],
+   [
+    "2026-09-01",
+    1763966.34,
+    24.73
+   ],
+   [
+    "2026-10-01",
+    1493885.28,
+    -15.31
+   ],
+   [
+    "2026-11-01",
+    1551482.36,
+    3.86
+   ],
+   [
+    "2026-12-01",
+    1873004.15,
+    20.72
+   ]
+  ]
+ },
+ "H04": {
+  "columns": [
+   "npl_ratio_pct"
+  ],
+  "rows": [
+   [
+    4.57
+   ]
+  ]
+ },
+ "H05": {
+  "columns": [
+   "customer_id",
+   "full_name",
+   "total"
+  ],
+  "rows": [
+   [
+    343,
+    "Al Harthy Trading LLC",
+    286879.54
+   ],
+   [
+    455,
+    "Al Kuwari Trading LLC",
+    154002.66
+   ],
+   [
+    41,
+    "Al Thani Trading LLC",
+    137873.31
+   ]
+  ]
+ },
+ "H06": {
+  "columns": [
+   "name",
+   "customer_id",
+   "full_name",
+   "total"
+  ],
+  "rows": [
+   [
+    "Abu Dhabi Corniche",
+    41,
+    "Al Thani Trading LLC",
+    701658.99
+   ],
+   [
+    "Doha West Bay",
+    360,
+    "Haddad Trading LLC",
+    835735.63
+   ],
+   [
+    "Dubai Main",
+    495,
+    "Al Khalifa Trading LLC",
+    513020.87
+   ],
+   [
+    "Jeddah Tahlia",
+    372,
+    "Khalid Nasser",
+    606778.76
+   ],
+   [
+    "Kuwait City",
+    342,
+    "Al Balushi Trading LLC",
+    1060143.83
+   ],
+   [
+    "Manama Seef",
+    385,
+    "Al Otaibi Trading LLC",
+    383181.54
+   ],
+   [
+    "Muscat Qurum",
+    10,
+    "Al Ghamdi Trading LLC",
+    741509.66
+   ],
+   [
+    "Riyadh Olaya",
+    280,
+    "Omar Al Qahtani",
+    475583.67
+   ]
+  ]
+ },
+ "H07": {
+  "columns": [
+   "account_id"
+  ],
+  "rows": []
+ },
+ "H08": {
+  "columns": [
+   "bucket",
+   "count",
+   "sum"
+  ],
+  "rows": [
+   [
+    "default",
+    15,
+    5991202.96
+   ],
+   [
+    "non_performing",
+    3,
+    1752129.16
+   ],
+   [
+    "performing",
+    223,
+    125115294.68
+   ],
+   [
+    "substandard",
+    24,
+    10058822.66
+   ],
+   [
+    "watch",
+    30,
+    26698349.67
+   ]
+  ]
+ },
+ "H09": {
+  "columns": [
+   "customer_id"
+  ],
+  "rows": [
+   [
+    10
+   ],
+   [
+    21
+   ],
+   [
+    30
+   ],
+   [
+    79
+   ],
+   [
+    212
+   ],
+   [
+    267
+   ],
+   [
+    314
+   ],
+   [
+    342
+   ],
+   [
+    343
+   ],
+   [
+    369
+   ],
+   [
+    384
+   ]
+  ]
+ },
+ "H10": {
+  "columns": [
+   "customer_id",
+   "day",
+   "total"
+  ],
+  "rows": [
+   [
+    339,
+    "2026-07-16",
+    70098.89
+   ],
+   [
+    48,
+    "2026-09-04",
+    67752.04
+   ],
+   [
+    194,
+    "2026-05-31",
+    61463.22
+   ]
+  ]
+ }
+}
