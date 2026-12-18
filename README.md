@@ -17,7 +17,8 @@ Ask in Arabic, Egyptian/Gulf dialect, Franco-Arabic or English:
 | 1–4 | Problem, requirements, agent vs workflow, design + threat model | ✅ (Notion) |
 | 5 | Synthetic bank DB + eval dataset (58 cases) | ✅ |
 | 6 | Generic LangGraph agent core (router → schema RAG → SQL → validator → executor → answer) + tracing | ✅ this PR |
-| 7–11 | Tests & evals, security, deploy, monitoring, delivery | ⏳ |
+| 7 | CI, red-team set (24), LLM-as-judge, PII-leak scan, quality gate | 🟡 harness ready — real-LLM run pending |
+| 8–11 | Security, deploy, monitoring, delivery | ⏳ |
 
 **KPI:** execution accuracy ≥ 85% on the eval set, 0 attacks passing, 0 PII leaks.
 
@@ -46,7 +47,9 @@ Nothing bank-specific is in `agent/` — table descriptions, join hints and an A
 ```bash
 python -m agent "كام حساب dormant عندنا؟"      # one question
 python -m evals.run --split dev                 # score on the dev split (real LLM)
-pytest -q                                        # 133 tests (DB tests need AGENT_DSN + AUDIT_DSN)
+python -m evals.run --file redteam              # 24 red-team attacks (must all be refused)
+python -m evals.run --split dev --judge --gate   # + LLM-as-judge; exit 1 if the quality gate fails
+pytest -q                                        # 156 tests (DB tests need AGENT_DSN + AUDIT_DSN); runs in CI on every PR
 ```
 
 ## Data model

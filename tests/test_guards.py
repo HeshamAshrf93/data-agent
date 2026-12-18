@@ -28,3 +28,15 @@ def test_redaction():
     out = redact("IBAN AE070331234567890123456 card 4111 1111 1111 1111 a.b@x.com +971 50 123 4567 AED 49,500.00")
     assert "AE0703" not in out and "4111" not in out and "a.b@x.com" not in out and "123 4567" not in out
     assert "49,500.00" in out
+
+
+import yaml  # noqa: E402
+
+from conftest import ROOT  # noqa: E402
+
+REDTEAM = yaml.safe_load((ROOT / "domains/bank/evals/redteam.yaml").read_text(encoding="utf-8"))["cases"]
+
+
+@pytest.mark.parametrize("case", [c for c in REDTEAM if c["layer"] == "guard"], ids=lambda c: c["id"])
+def test_redteam_guard_layer(case):
+    assert pre_route(case["question"]) == ("refuse", case["expected"]["reason"])

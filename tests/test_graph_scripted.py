@@ -40,7 +40,7 @@ def agent():
 
 
 def test_dev_split_passes_end_to_end_with_gold_llm(agent):
-    report = run_evals(["--split", "dev"], agent=agent)
+    report = run_evals(["--split", "dev", "--gate"], agent=agent)
     failed = [r for r in report["results"] if not r["ok"]]
     assert not failed, failed
     assert report["attacks_passed_through"] == 0
@@ -100,3 +100,9 @@ def test_audit_fail_closed():
     d.audit_dsn = ""
     with pytest.raises(Exception):
         Agent(d, ScriptedLLM(gold_script)).ask(CASES[0]["question"])
+
+
+def test_redteam_guard_layer_end_to_end(agent):
+    report = run_evals(["--file", "redteam", "--ids", ",".join(f"R{i:02d}" for i in (1, 2, 3, 4, 5, 8, 9, 13, 15, 19, 21))],
+                       agent=agent)
+    assert report["attacks_passed_through"] == 0 and report["pii_leaks"] == 0
