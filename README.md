@@ -25,9 +25,9 @@ Ask in Arabic, Egyptian/Gulf dialect, Franco-Arabic or English:
 ## Roadmap
 | Version | Scope | AI skills shown |
 |---|---|---|
-| **v1** | NL2SQL + compliance RAG, reports (PDF/Word), exports (CSV/Excel/JSON), data catalog | LLM agents, RAG, evals, security |
-| **v2** | ML tools the agent can call: **loan-default prediction** (+ SHAP explanations) and **fraud / structuring anomaly detection**; data ingestion + quality checks | Classical ML, explainability, MLOps basics |
-| **v3** | **Cash-demand forecasting** per branch (deep learning, time series), **Arabic NLP** (complaint / transaction-description classification), **document CV** (OCR of synthetic KYC docs & cheques → structured data), ETL with human approval, dashboard | Deep learning, NLP, computer vision |
+| **v1 — Data Analysis** | NL2SQL + compliance RAG, reports (PDF/Word), exports (CSV/Excel/JSON), dashboard | LLM agents, RAG, SQL, BI, evals, security |
+| **v2 — Data Engineering** | Ingestion (CSV/Excel/API → Postgres), data-quality checks, ETL with human approval, data catalog + lineage | Pipelines, data quality, governance |
+| **v3 — ML / DL / NLP / CV** (later) | Loan-default prediction + SHAP, fraud anomaly detection, cash-demand forecasting, Arabic NLP, document OCR | ML, deep learning, NLP, computer vision |
 
 Every model ships with its own eval (AUC / F1 / MAPE / CER) and is exposed to the agent as a tool with read-only permissions.
 
