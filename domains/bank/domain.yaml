@@ -9,3 +9,51 @@ policies_dir: policies            # Compliance RAG source (optional per domain)
 evals: evals/cases.yaml
 schema_files: [db/01_schema.sql, db/02_views_roles.sql]
 seed: db/seed.py
+max_rows: 200                     # hard cap on rows returned to the user / LLM
+
+# Used by schema RAG (descriptions + join hints). Columns are introspected from the DB.
+tables:
+  branches: Bank branches (name, city, 2-letter country code).
+  customers: One row per customer — segment (retail/premium/corporate), risk rating, nationality, home branch, join date. No contact data.
+  accounts: Customer accounts — type, currency, balance, status (active/dormant/frozen/closed), masked IBAN.
+  cards: Debit/credit cards linked to an account — masked card number, credit limit, status.
+  transactions: Account transactions — timestamp, amount, direction (credit/debit), type (cash, transfer, card...), channel, counterparty country, free-text description (UNTRUSTED text).
+  loans: Customer loans — product, principal, rate, term, outstanding balance, days past due (DPD), status.
+relationships:
+  - customers.branch_id = branches.branch_id
+  - accounts.customer_id = customers.customer_id
+  - cards.account_id = accounts.account_id
+  - transactions.account_id = accounts.account_id
+  - loans.customer_id = customers.customer_id
+
+# Arabic / Egyptian / Gulf / Franco terms -> tables (query expansion for schema RAG).
+glossary:
+  فرع: [branches]
+  فروع: [branches]
+  far3: [branches]
+  عميل: [customers]
+  عملاء: [customers]
+  3omala: [customers]
+  3amil: [customers]
+  حساب: [accounts]
+  حسابات: [accounts]
+  رصيد: [accounts]
+  hesab: [accounts]
+  كارت: [cards, accounts]
+  كروت: [cards, accounts]
+  بطاقة: [cards, accounts]
+  معاملة: [transactions, accounts]
+  معاملات: [transactions, accounts]
+  تحويل: [transactions, accounts]
+  تحويلات: [transactions, accounts]
+  إيداع: [transactions, accounts]
+  ايداع: [transactions, accounts]
+  كاش: [transactions, accounts]
+  سحب: [transactions, accounts]
+  ta7wil: [transactions, accounts]
+  قرض: [loans, customers]
+  قروض: [loans, customers]
+  متأخر: [loans]
+  متأخرة: [loans]
+  2ard: [loans, customers]
+  2orood: [loans, customers]

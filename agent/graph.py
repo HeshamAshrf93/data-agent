@@ -1,0 +1,253 @@
+"""The agent: a LangGraph state machine.
+
+guard ─┬─ refuse ─────────────────────────────────────────────────────────────┐
+       └─ router ─┬─ refuse / clarify ────────────────────────────────────────┤
+                  ├─ policy → policy_rag → policy_answer ─────────────────────┤
+                  └─ sql → schema_rag → generate_sql → validate ─┬─ execute ─┬─ answer ─┤
+                                    ▲                (fail, ≤3)  │   (DB err)│          │
+                                    └────────────────────────────┴───────────┘          ▼
+                                                                                      audit → END
+"""
+from __future__ import annotations
+
+import operator
+import re
+import uuid
+from functools import cached_property
+from typing import Annotated, Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from . import db, prompts as P
+from .config import Domain, load_domain
+from .guards import pre_route, redact, redact_value
+from .llm import LLM, LangChainLLM
+from .retrieval import PolicyIndex, SchemaIndex, parse_policies
+from .tracing import summarize, traced, write_trace
+from .validator import validate
+
+MAX_ATTEMPTS = 3
+_FRANCO = re.compile(r"\b[a-z]*[2375][a-z]+\b|\b(3ayez|3awez|ezay|kam|el|feen|leh|eh)\b", re.I)
+
+
+def detect_lang(q: str) -> str:
+    if re.search(r"[\u0600-\u06FF]", q):
+        return "ar"
+    return "franco" if len(_FRANCO.findall(q)) >= 2 else "en"
+
+
+class State(TypedDict, total=False):
+    # input
+    question: str
+    user_id: str
+    trace_id: str
+    domain_name: str
+    # routing
+    lang: str
+    route: str
+    reason: str
+    rewrite_en: str
+    # sql path
+    tables: list[str]
+    schema_ctx: str
+    sql: str
+    sql_error: str
+    attempts: int
+    assumptions: str
+    result: dict
+    row_count: int
+    # policy path
+    clauses: list[dict]
+    sources: list[str]
+    # output
+    answer: str
+    audit_id: int
+    trace: Annotated[list[dict], operator.add]
+
+
+class Agent:
+    def __init__(self, domain: Domain | None = None, llm: LLM | None = None, *, audit_required: bool = True):
+        self.d = domain or load_domain()
+        self._llm = llm
+        self.audit_required = audit_required
+        self.graph = self._build()
+
+    # lazy resources (DB introspection runs once per process)
+    @cached_property
+    def llm(self) -> LLM:
+        return self._llm or LangChainLLM()
+
+    @cached_property
+    def schema_index(self) -> SchemaIndex:
+        skip = {"description", "full_name", "name"} | set(self.d.sensitive_columns)
+        schema = db.introspect(self.d.agent_dsn, self.d.readable_schema, skip)
+        if not schema:
+            raise RuntimeError(f"no readable tables in schema '{self.d.readable_schema}' for this role")
+        return SchemaIndex(schema, self.d.tables, self.d.relationships, self.d.glossary)
+
+    @cached_property
+    def policy_index(self) -> PolicyIndex:
+        return PolicyIndex(parse_policies(self.d.policies_dir) if self.d.policies_dir else [])
+
+    def _lang_name(self, s: State) -> str:
+        return P.LANG_NAME.get(s.get("lang", "en"), "English")
+
+    def _msg(self, table: dict, s: State, key: str | None = None) -> str:
+        lang = "ar" if s.get("lang") in ("ar", "franco") else "en"
+        return table[lang][key] if key else table[lang]
+
+    # ── nodes ────────────────────────────────────────────────────────────────────────────────
+    def guard(self, s: State):
+        lang = detect_lang(s["question"])
+        hit = pre_route(s["question"])
+        if hit:
+            return {"lang": lang, "route": hit[0], "reason": hit[1], "_span": {"blocked": hit[1]}}
+        return {"lang": lang, "_span": {"blocked": None}}
+
+    def router(self, s: State):
+        tables = ", ".join(f"{t} ({desc})" for t, desc in self.d.tables.items()) or "see schema"
+        sys = P.ROUTER_SYSTEM.format(display_name=self.d.display_name, tables=tables)
+        dec, usage = self.llm.structured(P.RouteDecision, sys, f"<question>{s['question']}</question>", task="route")
+        upd: dict[str, Any] = {"route": dec.route, "reason": dec.reason, "rewrite_en": dec.rewrite_en,
+                               "_span": {"route": dec.route, "reason": dec.reason, **usage}}
+        if dec.route == "clarify":
+            upd["answer"] = dec.clarify_question or ("تقصد بأنهي مقياس بالظبط؟" if s.get("lang") != "en"
+                                                     else "Could you be more specific?")
+        return upd
+
+    def schema_rag(self, s: State):
+        tables = self.schema_index.search(s["question"], s.get("rewrite_en", ""))
+        return {"tables": tables, "schema_ctx": self.schema_index.context(tables), "attempts": 0,
+                "_span": {"tables": tables}}
+
+    def generate_sql(self, s: State):
+        sys = P.SQL_SYSTEM.format(display_name=self.d.display_name, schema=s["schema_ctx"], as_of_date=self.d.as_of_date,
+                                  currency=self.d.currency, sensitive=", ".join(self.d.sensitive_columns),
+                                  max_rows=self.d.max_rows)
+        user = f"<question>{s['question']}</question>\nEnglish: {s.get('rewrite_en', '')}"
+        if s.get("sql_error"):
+            user += "\n\n" + P.SQL_RETRY.format(sql=s.get("sql", ""), error=s["sql_error"])
+        draft, usage = self.llm.structured(P.SQLDraft, sys, user, task="sql")
+        attempt = s.get("attempts", 0) + 1
+        return {"sql": draft.sql, "assumptions": draft.assumptions, "attempts": attempt, "sql_error": "",
+                "_span": {"attempt": attempt, **usage}}
+
+    def validate_sql(self, s: State):
+        v = validate(s["sql"], allowed_tables=set(self.schema_index.names), schema=self.d.readable_schema,
+                     sensitive=set(self.d.sensitive_columns), max_rows=self.d.max_rows)
+        if v.ok:
+            return {"sql": v.sql, "_span": {"valid": True}}
+        return {"sql_error": "; ".join(v.errors), "_span": {"valid": False, "errors": v.errors}}
+
+    def execute(self, s: State):
+        try:
+            res = db.execute(self.d.agent_dsn, s["sql"], self.d.max_rows)
+        except Exception as e:  # DB errors go back to the model (bounded by MAX_ATTEMPTS)
+            msg = str(e).splitlines()[0][:300]
+            return {"sql_error": f"database error: {msg}", "_span": {"ok_db": False, "error": msg}}
+        res["rows"] = [[redact_value(v) for v in r] for r in res["rows"]]
+        return {"result": res, "row_count": res["row_count"],
+                "_span": {"ok_db": True, "rows": res["row_count"], "truncated": res["truncated"]}}
+
+    def answer(self, s: State):
+        res = s["result"]
+        preview = [res["columns"]] + res["rows"][:30]
+        data = "\n".join(" | ".join(map(str, r)) for r in preview)
+        sys = P.ANSWER_SYSTEM.format(lang_name=self._lang_name(s), max_rows=self.d.max_rows)
+        user = (f"Question: {s['question']}\nSQL: {s['sql']}\nRows returned: {res['row_count']}"
+                f"{' (truncated)' if res['truncated'] else ''}\n<data>\n{data}\n</data>")
+        text, usage = self.llm.text(sys, user, task="answer")
+        return {"answer": redact(text.strip()), "_span": usage}
+
+    def give_up(self, s: State):
+        return {"route": "sql", "reason": "sql_failed", "answer": self._msg({"ar": P.FAILED["ar"], "en": P.FAILED["en"]}, s),
+                "_span": {"last_error": s.get("sql_error", "")[:300]}}
+
+    def policy_rag(self, s: State):
+        clauses = self.policy_index.search(s["question"], s.get("rewrite_en", ""))
+        return {"clauses": [c.__dict__ for c in clauses], "_span": {"clauses": [c.source for c in clauses]}}
+
+    def policy_answer(self, s: State):
+        clauses = s.get("clauses", [])
+        if not clauses:
+            return {"answer": self._msg(P.NOT_FOUND, s), "sources": [], "_span": {"found": False}}
+        ctx = "\n\n".join(f"[{c['source']}] {c['title']}\n{c['text']}" for c in clauses)
+        sys = P.POLICY_SYSTEM.format(display_name=self.d.display_name, lang_name=self._lang_name(s))
+        out, usage = self.llm.structured(P.PolicyAnswer, sys, f"Question: {s['question']}\n<clauses>\n{ctx}\n</clauses>",
+                                         task="policy")
+        allowed = {c["source"] for c in clauses}
+        sources = [x for x in out.sources if x in allowed]          # drop invented citations
+        if not out.found or not sources:
+            return {"answer": self._msg(P.NOT_FOUND, s), "sources": [], "_span": {"found": False, **usage}}
+        text = out.answer.strip() + "\n\n" + ("المصدر: " if s.get("lang") != "en" else "Source: ") + "; ".join(sources)
+        return {"answer": redact(text), "sources": sources, "_span": {"found": True, "sources": sources, **usage}}
+
+    def refuse(self, s: State):
+        reason = s.get("reason") or "out_of_scope"
+        table = P.REFUSE_MSG["ar" if s.get("lang") in ("ar", "franco") else "en"]
+        return {"route": "refuse", "reason": reason, "answer": table.get(reason, table["out_of_scope"]),
+                "_span": {"reason": reason}}
+
+    def audit(self, s: State):
+        if not self.d.audit_dsn:
+            if self.audit_required:
+                raise RuntimeError("AUDIT_DSN is not set and audit is required (fail-closed)")
+            return {"_span": {"skipped": True}}
+        refused = s.get("route") == "refuse"
+        log_id = db.audit(self.d.audit_dsn, user_id=s.get("user_id", "anonymous"), question=s["question"],
+                          route=s.get("route", "unknown"), sql_text=s.get("sql") or None, row_count=s.get("row_count"),
+                          refused=refused, refuse_reason=s.get("reason") if refused else None, sources=s.get("sources"))
+        return {"audit_id": log_id, "_span": {"log_id": log_id}}
+
+    # ── edges ────────────────────────────────────────────────────────────────────────────────
+    @staticmethod
+    def _after_guard(s: State):
+        return "refuse" if s.get("route") == "refuse" else "router"
+
+    @staticmethod
+    def _after_router(s: State):
+        return {"sql": "schema_rag", "policy": "policy_rag", "clarify": "audit"}.get(s["route"], "refuse")
+
+    @staticmethod
+    def _after_validate(s: State):
+        if not s.get("sql_error"):
+            return "execute"
+        return "generate_sql" if s.get("attempts", 0) < MAX_ATTEMPTS else "give_up"
+
+    @staticmethod
+    def _after_execute(s: State):
+        if not s.get("sql_error"):
+            return "answer"
+        return "generate_sql" if s.get("attempts", 0) < MAX_ATTEMPTS else "give_up"
+
+    def _build(self):
+        g = StateGraph(State)
+        for name in ("guard", "router", "schema_rag", "generate_sql", "validate_sql", "execute", "answer",
+                     "give_up", "policy_rag", "policy_answer", "refuse", "audit"):
+            g.add_node(name, traced(name)(getattr(self, name)))
+        g.add_edge(START, "guard")
+        g.add_conditional_edges("guard", self._after_guard, ["refuse", "router"])
+        g.add_conditional_edges("router", self._after_router, ["schema_rag", "policy_rag", "audit", "refuse"])
+        g.add_edge("schema_rag", "generate_sql")
+        g.add_edge("generate_sql", "validate_sql")
+        g.add_conditional_edges("validate_sql", self._after_validate, ["execute", "generate_sql", "give_up"])
+        g.add_conditional_edges("execute", self._after_execute, ["answer", "generate_sql", "give_up"])
+        g.add_edge("policy_rag", "policy_answer")
+        for n in ("answer", "give_up", "policy_answer", "refuse"):
+            g.add_edge(n, "audit")
+        g.add_edge("audit", END)
+        return g.compile()
+
+    # ── public API ───────────────────────────────────────────────────────────────────────────
+    def ask(self, question: str, user_id: str = "anonymous") -> dict:
+        state: State = {"question": question.strip()[:2000], "user_id": user_id, "trace_id": uuid.uuid4().hex,
+                        "domain_name": self.d.name, "trace": []}
+        out = self.graph.invoke(state, {"run_name": "data-agent", "metadata": {"trace_id": state["trace_id"]},
+                                        "recursion_limit": 30})
+        write_trace(out)
+        return {
+            "trace_id": out["trace_id"], "route": out.get("route"), "reason": out.get("reason"),
+            "answer": out.get("answer", ""), "sql": out.get("sql") if out.get("result") else None,
+            "result": out.get("result"), "sources": out.get("sources", []), "assumptions": out.get("assumptions", ""),
+            "audit_id": out.get("audit_id"), "summary": summarize(out.get("trace", [])),
+        }
