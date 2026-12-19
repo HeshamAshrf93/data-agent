@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci_admin_pw
+          POSTGRES_DB: bank
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ADMIN_DSN: postgresql://postgres:ci_admin_pw@localhost:5432/bank
+      AGENT_DSN: postgresql://agent_ro:ci_agent_pw@localhost:5432/bank
+      AUDIT_DSN: postgresql://audit_writer:ci_audit_pw@localhost:5432/bank
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Create schema, views, roles
+        run: |
+          psql "$ADMIN_DSN" -v ON_ERROR_STOP=1 -q -f domains/bank/db/01_schema.sql
+          psql "$ADMIN_DSN" -v ON_ERROR_STOP=1 -q -f domains/bank/db/02_views_roles.sql
+          psql "$ADMIN_DSN" -q -c "ALTER ROLE agent_ro PASSWORD 'ci_agent_pw'; ALTER ROLE audit_writer PASSWORD 'ci_audit_pw';"
+      - name: Seed + check frozen expected results are reproducible
+        run: |
+          python domains/bank/db/seed.py "$ADMIN_DSN"
+          python domains/bank/evals/build_expected.py "$AGENT_DSN"
+          git diff --exit-code domains/bank/evals/expected.json
+      - name: Tests (no LLM key needed — scripted LLM)
+        run: pytest -q
