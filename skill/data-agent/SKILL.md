@@ -7,7 +7,7 @@ license: AGPL-3.0 (commercial license available — see COMMERCIAL-LICENSE.md)
 # Data Agent
 
 Turns a question into **validated, read-only SQL** over Postgres and answers with the result, the SQL, and optional files.
-Source: https://github.com/HeshamAshrf93/data-agent. Comes with a synthetic banking demo database.
+Source: https://github.com/HeshamAshrf93/data-agent (the same code is bundled in this skill folder). Comes with a synthetic banking demo database.
 
 ## Safety rules (follow every time)
 1. **Never ask for, store or use an admin / superuser connection string.** The agent runs only as `agent_ro`
@@ -22,7 +22,7 @@ Source: https://github.com/HeshamAshrf93/data-agent. Comes with a synthetic bank
 
 ## Setup (once)
 ```bash
-git clone https://github.com/HeshamAshrf93/data-agent && cd data-agent
+cd <this skill's folder>      # the full project code is bundled next to this SKILL.md
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env                                 # user fills AGENT_DSN, AUDIT_DSN, LLM_MODEL + provider key
