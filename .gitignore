@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 reports/
+traces/
+evals/reports/
+.pytest_cache/
+__pycache__/

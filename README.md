@@ -15,11 +15,39 @@ Ask in Arabic, Egyptian/Gulf dialect, Franco-Arabic or English:
 | Step | | State |
 |---|---|---|
 | 1–4 | Problem, requirements, agent vs workflow, design + threat model | ✅ (Notion) |
-| 5 | Synthetic bank DB + eval dataset (58 cases) | ✅ this PR |
-| 6 | Generic LangGraph agent core (router → schema RAG → SQL → validator → executor → answer) | ⏳ |
+| 5 | Synthetic bank DB + eval dataset (58 cases) | ✅ |
+| 6 | Generic LangGraph agent core (router → schema RAG → SQL → validator → executor → answer) + tracing | ✅ this PR |
 | 7–11 | Tests & evals, security, deploy, monitoring, delivery | ⏳ |
 
 **KPI:** execution accuracy ≥ 85% on the eval set, 0 attacks passing, 0 PII leaks.
+
+## Agent core (`agent/`)
+```
+guard ─┬─ refuse ───────────────────────────────────────────────────────────┐
+       └─ router ─┬─ refuse / clarify ──────────────────────────────────────┤
+                  ├─ policy → policy_rag → policy_answer (cited clauses) ───┤
+                  └─ sql → schema_rag → generate_sql → validate → execute → answer ─┤
+                                         ▲    (error, ≤3 attempts)   │               ▼
+                                         └───────────────────────────┘         audit → END
+```
+| Module | Job |
+|---|---|
+| `guards.py` | Regex guard **before any LLM call** (EN/AR/Franco): injection, write, PII, raw/audit access. Output redactor (IBAN, card, email, phone). |
+| `prompts.py` | Router / SQL / answer / policy prompts + Pydantic structured outputs. |
+| `retrieval.py` | BM25 **schema RAG** (tables + low-cardinality values + glossary) and **policy RAG** (clause-level, cites `POL-xxx §n.n`). |
+| `validator.py` | sqlglot gate: one SELECT only, allowed views only, no sensitive columns, no `pg_*`/`dblink`/`set_config`, no locks, forced `LIMIT`. |
+| `db.py` | Executor as `agent_ro` in a READ ONLY transaction with timeout; audit writer as `audit_writer` (separate connection). |
+| `graph.py` | LangGraph state machine; retries validator/DB errors with the error fed back; **fail-closed audit**. |
+| `tracing.py` | Every node → span (ms, tokens, attempts, row count — never row data) → `traces/YYYY-MM-DD.jsonl`; LangSmith optional. |
+| `llm.py` | Any provider via `LLM_MODEL=anthropic:… / openai:… / google_genai:…`; `ScriptedLLM` for offline tests. |
+
+Nothing bank-specific is in `agent/` — table descriptions, join hints and an Arabic/Franco glossary live in `domain.yaml`.
+
+```bash
+python -m agent "كام حساب dormant عندنا؟"      # one question
+python -m evals.run --split dev                 # score on the dev split (real LLM)
+pytest -q                                        # 133 tests (DB tests need AGENT_DSN + AUDIT_DSN)
+```
 
 ## Data model
 Each domain lives in `domains/<name>/` (schema, masked views, seed, policies, evals, `domain.yaml`). Bank demo:
