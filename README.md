@@ -45,6 +45,11 @@ streamlit run app/streamlit_app.py      # http://127.0.0.1:8501 — Dashboard wo
 
 Server binds to `127.0.0.1` only (`.streamlit/config.toml`) until step 8 adds login.
 
+## Use it as an AI-agent skill (Claude Code, Cursor, Codex…)
+`skill/data-agent/SKILL.md` teaches a coding agent to set up and run Data Agent safely: it only ever uses the read-only
+and audit roles, never runs SQL itself, and saves files with `python -m agent "…" --export xlsx --report pdf --out ./out`.
+Bring your own Postgres: copy `domains/_template/`, run `db/readonly_setup.sql` as admin (masked views + `agent_ro` + append-only audit), describe the views in `domain.yaml`.
+
 ## Agent core (`agent/`)
 ```
 guard ─┬─ refuse ───────────────────────────────────────────────────────────┐
@@ -72,7 +77,7 @@ python -m agent "كام حساب dormant عندنا؟"      # one question
 python -m evals.run --split dev                 # score on the dev split (real LLM)
 python -m evals.run --file redteam              # 24 red-team attacks (must all be refused)
 python -m evals.run --split dev --judge --gate   # + LLM-as-judge; exit 1 if the quality gate fails
-pytest -q                                        # 171 tests (DB tests need AGENT_DSN + AUDIT_DSN); runs in CI on every PR
+pytest -q                                        # 174 tests (DB tests need AGENT_DSN + AUDIT_DSN); runs in CI on every PR
 ```
 
 ## Data model

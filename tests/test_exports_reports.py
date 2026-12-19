@@ -102,3 +102,24 @@ def test_dashboard_build_live():
     title, tiles, charts = dashboard.build(d, set(d.tables))
     assert all(not t.error for t in tiles) and all(not c.error for c in charts)
     assert next(t for t in tiles if t.id == "customers").value == 500
+
+
+def test_template_domain_loads():
+    d = load_domain("_template")
+    assert d.readable_schema == "agent" and "email" in d.sensitive_columns and d.tables
+
+
+def test_skill_file_has_frontmatter_and_safety_rules():
+    from pathlib import Path
+    text = (Path(__file__).resolve().parent.parent / "skill/data-agent/SKILL.md").read_text(encoding="utf-8")
+    assert text.startswith("---\nname: data-agent\ndescription:")
+    assert "Never ask for, store or use an admin" in text and "Never run SQL against the database yourself" in text
+
+
+def test_cli_save_writes_files(tmp_path):
+    from types import SimpleNamespace
+    from agent.__main__ import save
+    r = dict(ANSWER, route="sql")
+    save(r, SimpleNamespace(export="xlsx", report="pdf", out=str(tmp_path)), "Test")
+    names = sorted(p.suffix for p in tmp_path.iterdir())
+    assert names == [".pdf", ".xlsx"]
