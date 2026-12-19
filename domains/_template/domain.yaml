@@ -1,0 +1,29 @@
+# Copy this folder to domains/<your_name>/ and fill it in. Nothing here is executed as SQL.
+name: my_db
+display_name: My company data
+as_of_date: ""                    # leave empty to use today's data as-is
+currency: USD
+readable_schema: agent            # the ONLY schema the agent can read (create masked views there)
+sensitive_columns: [email, phone, national_id, iban, card_number, password, token]
+policies_dir: null                # optional: folder of .md policy files for cited answers
+evals: evals/cases.yaml
+max_rows: 200
+
+tables:                           # one line per view in `agent` — helps the agent pick the right table
+  orders: One row per order — date, customer, status, total.
+  customers: Customers — segment, country, signup date. No contact data.
+relationships:
+  - orders.customer_id = customers.customer_id
+glossary:                         # extra words (Arabic / dialect / jargon) -> tables
+  طلبات: [orders]
+  عملاء: [customers]
+
+# dashboard:                      # optional — same rules as LLM SQL (validator + read-only role)
+#   title: Overview
+#   kpis:
+#     - {id: orders, label: Orders, sql: SELECT count(*) FROM agent.orders}
+#   charts:
+#     - id: monthly
+#       title: Orders per month
+#       kind: line
+#       sql: SELECT to_char(date_trunc('month', order_date), 'YYYY-MM') AS month, count(*) AS n FROM agent.orders GROUP BY 1 ORDER BY 1
