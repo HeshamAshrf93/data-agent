@@ -1,6 +1,7 @@
 ---
 name: data-agent
 description: Answer plain-language questions (English, Arabic, Egyptian/Gulf dialect, Franco) about a Postgres database with safe read-only SQL, and return the number, table, chart, SQL and Excel/CSV/JSON/PDF/Word files, with every question written to an append-only audit log. Use when the user asks about data in their Postgres database, wants a report or export from it, or wants a dashboard over it.
+license: AGPL-3.0 (commercial license available — see COMMERCIAL-LICENSE.md)
 ---
 
 # Data Agent
