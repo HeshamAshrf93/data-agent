@@ -1,0 +1,12 @@
+# Domain config — the agent core reads this; nothing bank-specific lives in the core.
+name: bank
+display_name: Gulf Horizon Bank (fictional)
+as_of_date: "2026-12-15"
+currency: AED
+readable_schema: agent            # masked views the agent may query
+sensitive_columns: [iban, card_number, national_id, phone, email]
+policies_dir: policies            # Compliance RAG source (optional per domain)
+evals: evals/cases.yaml
+schema_files: [db/01_schema.sql, db/02_views_roles.sql]   # only used by the demo repo
+seed: db/seed.py
+max_rows: 1000                    # guard adds LIMIT when missing
