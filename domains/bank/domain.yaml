@@ -57,3 +57,58 @@ glossary:
   متأخرة: [loans]
   2ard: [loans, customers]
   2orood: [loans, customers]
+
+# Dashboard (v1). Every query here runs through the SAME validator and read-only role as LLM SQL.
+# kpis: one number each. charts: label column + value column. {as_of} = as_of_date.
+dashboard:
+  title: Branch & risk overview
+  kpis:
+    - id: customers
+      label: Customers
+      sql: SELECT count(*) FROM agent.customers
+    - id: deposits
+      label: Total balances (AED)
+      sql: SELECT round(sum(balance)) FROM agent.accounts WHERE status <> 'closed' AND currency = 'AED'
+    - id: dormant
+      label: Dormant accounts
+      sql: SELECT count(*) FROM agent.accounts WHERE status = 'dormant'
+    - id: npl
+      label: Loans 90+ DPD
+      sql: SELECT count(*) FROM agent.loans WHERE days_past_due >= 90 AND status <> 'closed'
+    - id: npl_ratio
+      label: 90+ DPD ratio (%)
+      sql: >-
+        SELECT round(100.0 * sum(outstanding) FILTER (WHERE days_past_due >= 90) / nullif(sum(outstanding), 0), 1)
+        FROM agent.loans WHERE status <> 'closed'
+    - id: large_cash
+      label: Cash txns 45k–50k AED (30d)
+      sql: >-
+        SELECT count(*) FROM agent.transactions
+        WHERE txn_type = 'cash_deposit' AND amount >= 45000 AND amount < 50000
+          AND txn_at >= DATE '{as_of}' - INTERVAL '30 days'
+  charts:
+    - id: monthly_volume
+      title: Monthly transaction volume (AED, last 12 months)
+      kind: line
+      sql: >-
+        SELECT to_char(date_trunc('month', txn_at), 'YYYY-MM') AS month, round(sum(amount)) AS volume
+        FROM agent.transactions WHERE txn_at >= DATE '{as_of}' - INTERVAL '12 months'
+        GROUP BY 1 ORDER BY 1
+    - id: balances_by_branch
+      title: Balances by branch (AED)
+      kind: bar
+      sql: >-
+        SELECT b.name AS branch, round(sum(a.balance)) AS balance
+        FROM agent.accounts a JOIN agent.customers c ON c.customer_id = a.customer_id
+        JOIN agent.branches b ON b.branch_id = c.branch_id
+        WHERE a.status <> 'closed' AND a.currency = 'AED' GROUP BY 1 ORDER BY 2 DESC
+    - id: loans_by_status
+      title: Loan outstanding by status (AED)
+      kind: bar
+      sql: SELECT status, round(sum(outstanding)) AS outstanding FROM agent.loans GROUP BY 1 ORDER BY 2 DESC
+    - id: txn_by_channel
+      title: Transactions by channel (count, last 90 days)
+      kind: bar
+      sql: >-
+        SELECT channel, count(*) AS txns FROM agent.transactions
+        WHERE txn_at >= DATE '{as_of}' - INTERVAL '90 days' GROUP BY 1 ORDER BY 2 DESC

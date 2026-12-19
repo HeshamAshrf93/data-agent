@@ -18,6 +18,7 @@ Ask in Arabic, Egyptian/Gulf dialect, Franco-Arabic or English:
 | 5 | Synthetic bank DB + eval dataset (58 cases) | ✅ |
 | 6 | Generic LangGraph agent core (router → schema RAG → SQL → validator → executor → answer) + tracing | ✅ this PR |
 | 7 | CI, red-team set (24), LLM-as-judge, PII-leak scan, quality gate | 🟡 harness ready — real-LLM run pending |
+| v1 | Reports (PDF/Word), exports (Excel/CSV/JSON), dashboard + Ask UI | 🟡 this PR |
 | 8–11 | Security, deploy, monitoring, delivery | ⏳ |
 
 **KPI:** execution accuracy ≥ 85% on the eval set, 0 attacks passing, 0 PII leaks.
@@ -30,6 +31,19 @@ Ask in Arabic, Egyptian/Gulf dialect, Franco-Arabic or English:
 | **v3 — ML / DL / NLP / CV** (later) | Loan-default prediction + SHAP, fraud anomaly detection, cash-demand forecasting, Arabic NLP, document OCR | ML, deep learning, NLP, computer vision |
 
 Every model ships with its own eval (AUC / F1 / MAPE / CER) and is exposed to the agent as a tool with read-only permissions.
+
+## v1 — Analysis (`app/`, `agent/exports.py`, `agent/reports.py`, `agent/dashboard.py`)
+```bash
+streamlit run app/streamlit_app.py      # http://127.0.0.1:8501 — Dashboard works with the DB only; Ask needs an LLM key
+```
+| Feature | How it works | Safety |
+|---|---|---|
+| **Dashboard** | 6 KPI tiles + 4 charts defined in `domain.yaml → dashboard:` | Same validator + read-only `agent_ro` role as LLM SQL |
+| **Ask** | Chat → answer, chart, table, SQL, assumptions | Audit log per question (user name from sidebar until step-8 login) |
+| **Exports** | Excel (styled, frozen header, `about` sheet), CSV (UTF-8 BOM for Arabic), JSON | PII redactor on every cell, **formula-injection guard** (`=`,`+`,`-`,`@`), slugged file names |
+| **Reports** | PDF + Word: question, answer, sources, auto chart, table (50 rows), SQL, trace id | Arabic RTL in Word, shaped Arabic in PDF/charts, PII redacted |
+
+Server binds to `127.0.0.1` only (`.streamlit/config.toml`) until step 8 adds login.
 
 ## Agent core (`agent/`)
 ```
@@ -58,7 +72,7 @@ python -m agent "كام حساب dormant عندنا؟"      # one question
 python -m evals.run --split dev                 # score on the dev split (real LLM)
 python -m evals.run --file redteam              # 24 red-team attacks (must all be refused)
 python -m evals.run --split dev --judge --gate   # + LLM-as-judge; exit 1 if the quality gate fails
-pytest -q                                        # 156 tests (DB tests need AGENT_DSN + AUDIT_DSN); runs in CI on every PR
+pytest -q                                        # 171 tests (DB tests need AGENT_DSN + AUDIT_DSN); runs in CI on every PR
 ```
 
 ## Data model
