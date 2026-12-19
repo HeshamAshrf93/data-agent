@@ -116,3 +116,10 @@ pip install -r requirements.txt
 python domains/bank/db/seed.py "$ADMIN_DSN"
 python domains/bank/evals/build_expected.py "$AGENT_DSN"
 ```
+
+## License
+Data Agent is **dual-licensed**:
+- **AGPL-3.0** — free for individuals, research and open-source use. If you run a modified version for others (including as a network service or internal tool), you must publish your source under the AGPL. See [LICENSE](LICENSE).
+- **Commercial license** — for companies that want to use it in closed-source or internal systems without the AGPL obligations, with optional setup, customization and support. See [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) or contact heshamashrf28@gmail.com.
+
+Copyright © 2026 Hesham Ashrf.
