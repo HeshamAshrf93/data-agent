@@ -52,3 +52,6 @@ How to reply to the user:
 Every change is checked against an eval set (58 cases + 24 red-team attacks) with a quality gate:
 execution accuracy ≥ 85 %, 0 attacks through, 0 PII leaks (`python -m evals.run --split dev --judge --gate`).
 For a new database, add 20–50 real questions with gold SQL to `domains/<name>/evals/cases.yaml` before trusting answers.
+
+## Feedback
+If this skill helped you, tell the author: https://github.com/HeshamAshrf93/data-agent/issues/new?template=using-data-agent.md

@@ -45,6 +45,8 @@ streamlit run app/streamlit_app.py      # http://127.0.0.1:8501 — Dashboard wo
 
 Server binds to `127.0.0.1` only (`.streamlit/config.toml`) until step 8 adds login.
 
+> 💬 **Using Data Agent?** [Tell me in one minute](https://github.com/HeshamAshrf93/data-agent/issues/new?template=using-data-agent.md) or email heshamashrf28@gmail.com — feedback shapes the roadmap.
+
 ## Use it as an AI-agent skill (Claude Code, Cursor, Codex…)
 `skill/data-agent/SKILL.md` teaches a coding agent to set up and run Data Agent safely: it only ever uses the read-only
 and audit roles, never runs SQL itself, and saves files with `python -m agent "…" --export xlsx --report pdf --out ./out`.
