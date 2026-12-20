@@ -3,7 +3,7 @@
 LLM_MODELS = comma-separated "provider:model" list, tried in order; when one fails
 (rate limit, quota, outage, bad output) the next one answers. LLM_MODEL (single) still works.
   google_genai:<model> → GOOGLE_API_KEY | groq:<model> → GROQ_API_KEY | cerebras:<model> → CEREBRAS_API_KEY
-  mistral:<model> → MISTRAL_API_KEY | openrouter:<model> → OPENROUTER_API_KEY | anthropic:/openai: as before
+  mistral:<model> → MISTRAL_API_KEY | openrouter:<model> → OPENROUTER_API_KEY | requesty:<model> → REQUESTY_API_KEY | anthropic:/openai: as before
 A provider whose key is missing is skipped.
 
 
@@ -38,6 +38,7 @@ OPENAI_COMPAT = {
     "cerebras": ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY"),
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "requesty": ("https://router.requesty.ai/v1", "REQUESTY_API_KEY"),
 }
 KEY_ENV = {"google_genai": "GOOGLE_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY",
            **{k: v[1] for k, v in OPENAI_COMPAT.items()}}

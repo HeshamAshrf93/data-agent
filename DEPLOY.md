@@ -19,14 +19,15 @@ python scripts/hash_password.py demo       # optional: a login for recruiters
 ```
 Join the printed lines with a comma → `APP_USERS`.
 
-## 3. Free LLM keys (fallback chain — at least one, ideally all five)
+## 3. Free LLM keys (fallback chain — at least one, ideally all)
 | Provider | Key page | Env var |
 |---|---|---|
 | Google AI Studio (Gemini) | aistudio.google.com → Get API key | `GOOGLE_API_KEY` |
 | Groq | console.groq.com/keys | `GROQ_API_KEY` |
 | Cerebras | cloud.cerebras.ai → API keys | `CEREBRAS_API_KEY` |
 | Mistral (Experiment plan) | console.mistral.ai → API keys | `MISTRAL_API_KEY` |
-| OpenRouter | openrouter.ai/keys | `OPENROUTER_API_KEY` |
+| OpenRouter (+ `openrouter/free` random free model) | openrouter.ai/keys | `OPENROUTER_API_KEY` |
+| Requesty (200 free requests/day) | requesty.ai → API keys; add `requesty:<free model id>` to `LLM_MODELS` | `REQUESTY_API_KEY` |
 
 `LLM_MODELS` lists them in order; when one is rate-limited or down, the next answers. Free tiers may use
 prompts for training — fine for the synthetic demo, not for real customer data.

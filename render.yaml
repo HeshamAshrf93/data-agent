@@ -20,7 +20,7 @@ services:
       - key: ASK_RATE_LIMIT
         value: "20/3600"
       - key: LLM_MODELS
-        value: google_genai:gemini-3.5-flash,groq:llama-3.3-70b-versatile,cerebras:llama-3.3-70b,mistral:mistral-small-latest,openrouter:meta-llama/llama-3.3-70b-instruct:free
+        value: google_genai:gemini-3.5-flash,groq:llama-3.3-70b-versatile,cerebras:llama-3.3-70b,mistral:mistral-small-latest,openrouter:meta-llama/llama-3.3-70b-instruct:free,openrouter:openrouter/free
       - key: AGENT_DSN
         sync: false
       - key: AUDIT_DSN
@@ -36,4 +36,6 @@ services:
       - key: MISTRAL_API_KEY
         sync: false
       - key: OPENROUTER_API_KEY
+        sync: false
+      - key: REQUESTY_API_KEY
         sync: false
