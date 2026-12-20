@@ -1,0 +1,27 @@
+# Security (step 8)
+
+## Threat model — what we protect against
+| Threat | Control |
+|---|---|
+| LLM writes destructive SQL (`DROP`, `UPDATE`, …) | SQL validator (sqlglot, SELECT-only allow-list) **and** a `READ ONLY` transaction as `agent_ro`, which has no write grants |
+| Reading raw PII (IBAN, card, national ID, phone, email) | `agent_ro` sees **masked views only**; guard refuses un-mask requests |
+| Prompt injection inside the data | Query results are treated as data, never as instructions |
+| Slow / huge queries | `statement_timeout` 5s + row cap (`max_rows`) |
+| Tampering with the audit log | Separate `audit_writer` role, insert-only; LLM SQL never runs on it |
+| Someone uses the app without permission | Login (`APP_USERS`, PBKDF2-SHA256, 200k iterations) |
+| Password guessing | 5 wrong passwords → username locked 15 min; same timing for unknown users |
+| Spoofing another user in the audit log | `user_id` comes from the login, not from a text box |
+| Runaway LLM cost | Per-user question limit (`ASK_RATE_LIMIT`, default 20/hour) |
+| Leaking internals in errors | Users see a generic message; details go to server logs |
+| Secrets in the repo | `.env` / platform secrets only; `.env.example` holds no values; CI has no LLM key |
+
+## Secrets
+Never commit: `AGENT_DSN`, `AUDIT_DSN`, `ADMIN_DSN`, provider API keys, `APP_USERS`.
+The admin DSN is used **only** from your own machine to create the schema and roles — never on the server.
+
+## Known limits (v1)
+- Rate limits and lockouts live in memory: they reset when the app restarts and don't span several replicas.
+- One shared role per app (`agent_ro`): row-level permissions per user are not implemented yet.
+
+## Reporting a problem
+Email heshamashrf28@gmail.com.
