@@ -1,7 +1,7 @@
 """Thin, provider-agnostic LLM wrapper.
 
 LLM_MODEL picks the provider via LangChain's init_chat_model, e.g.
-  anthropic:claude-sonnet-5-5   |   openai:gpt-5-mini   |   google_genai:gemini-2.5-flash
+  anthropic:claude-sonnet-5-5   |   openai:gpt-5-mini   |   google_genai:gemini-3.5-flash
 Every call returns (result, usage) so the tracer can record tokens.
 `ScriptedLLM` is used in tests and offline demos (no API key, deterministic).
 """
