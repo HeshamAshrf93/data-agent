@@ -3,10 +3,11 @@
     streamlit run app/streamlit_app.py
 
 Dashboard needs only the database. "Ask" also needs an LLM key (LLM_MODEL + provider key in .env).
-Real login comes in step 8 — until then the server binds to 127.0.0.1 only (.streamlit/config.toml).
+Login: users come from the APP_USERS secret (see agent/security.py). AUTH_DISABLED=1 is for local dev only.
 """
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -15,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pandas as pd
 import streamlit as st
 
-from agent import dashboard, exports, reports
+from agent import dashboard, exports, reports, security
 from agent.config import load_domain
 from agent.graph import Agent
 
@@ -72,7 +73,47 @@ def show_chart(result: dict, kind: str | None = None):
 d = get_agent().d
 st.sidebar.title("📊 Data Agent")
 st.sidebar.caption(f"{d.display_name} · data as of {d.as_of_date}")
-user_id = st.sidebar.text_input("Your name (written to the audit log)", value="demo_user", max_chars=40)
+@st.cache_resource
+def guards():
+    n, w = security.ask_limit()
+    return security.LoginGuard(), security.RateLimiter(n, w)
+
+
+def login_gate() -> str:
+    """Returns the signed-in username. The audit log uses it — users can't type someone else's name."""
+    if security.auth_disabled():
+        return "local_dev"
+    if st.session_state.get("user"):
+        return st.session_state.user
+    users = security.load_users()
+    st.title("📊 Data Agent")
+    if not users:
+        st.error("No users configured. Set the APP_USERS secret (python scripts/hash_password.py).")
+        st.stop()
+    login_guard, _ = guards()
+    with st.form("login"):
+        u = st.text_input("Username", max_chars=40)
+        p = st.text_input("Password", type="password", max_chars=200)
+        ok = st.form_submit_button("Sign in")
+    if ok:
+        wait = login_guard.locked(u.strip().lower())
+        user = None if wait else login_guard.check(u, p, users)
+        if user:
+            st.session_state.user = user
+            st.rerun()
+        st.error(f"Too many attempts. Try again in {wait // 60 + 1} min." if wait
+                 else "Wrong username or password.")
+    st.stop()
+
+
+if not security.auth_disabled() and "change_me" in (os.getenv("AGENT_DSN", "") + os.getenv("AUDIT_DSN", "")):
+    st.error("Default database passwords detected. Run scripts/setup_cloud_db.py and use the DSNs it prints.")
+    st.stop()
+user_id = login_gate()
+st.sidebar.markdown(f"Signed in as **{user_id}**")
+if not security.auth_disabled() and st.sidebar.button("Sign out"):
+    st.session_state.clear()
+    st.rerun()
 st.sidebar.info("Synthetic data. Read-only. Account/card numbers are masked and never shown.")
 
 tab_dash, tab_ask = st.tabs(["Dashboard", "Ask"])
@@ -82,7 +123,8 @@ with tab_dash:
     try:
         title, tiles, charts = get_dashboard()
     except Exception as e:
-        st.error(f"Database not reachable: {e}")
+        print(f"dashboard failed: {e!r}", file=sys.stderr)
+        st.error("Database not reachable. Check the connection settings.")
         st.stop()
     st.subheader(title)
     cols = st.columns(len(tiles) or 1)
@@ -110,13 +152,17 @@ with tab_ask:
     if "history" not in st.session_state:
         st.session_state.history = []
     q = st.chat_input("Ask about the data or a policy…", max_chars=500)
+    if q and not guards()[1].allow(user_id):
+        st.warning(f"Question limit reached. Try again in {guards()[1].retry_after(user_id) // 60 + 1} min.")
+        q = None
     if q:
         with st.spinner("Thinking…"):
             try:
-                r = get_agent().ask(q, user_id=user_id.strip() or "anonymous")
+                r = get_agent().ask(q, user_id=user_id)
                 r["question"] = q
             except Exception as e:
-                r = {"question": q, "route": "error", "answer": f"Error: {str(e)[:300]}", "result": None}
+                print(f"ask failed: {e!r}", file=sys.stderr)          # details stay in server logs
+                r = {"question": q, "route": "error", "answer": "Something went wrong. Please try again.", "result": None}
         st.session_state.history.insert(0, r)
     for n, r in enumerate(st.session_state.history):
         with st.chat_message("user"):

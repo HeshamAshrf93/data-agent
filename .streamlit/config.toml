@@ -1,5 +1,4 @@
 [server]
-address = "127.0.0.1"      # local only until step 8 (auth + deploy)
 headless = true
 enableXsrfProtection = true
 maxUploadSize = 5

@@ -117,6 +117,13 @@ python domains/bank/db/seed.py "$ADMIN_DSN"
 python domains/bank/evals/build_expected.py "$AGENT_DSN"
 ```
 
+## Security & deploy
+- Login, lockout, per-user rate limits and the threat model: [SECURITY.md](SECURITY.md)
+- Free public deploy (Neon + Streamlit Community Cloud), staging and rollback: [DEPLOY.md](DEPLOY.md)
+
+## Agent skill
+Available free on Agensi: https://www.agensi.io/skills/data-agent-ask-your-postgres-in-plain-language
+
 ## License
 Data Agent is **dual-licensed**:
 - **AGPL-3.0** — free for individuals, research and open-source use. If you run a modified version for others (including as a network service or internal tool), you must publish your source under the AGPL. See [LICENSE](LICENSE).
