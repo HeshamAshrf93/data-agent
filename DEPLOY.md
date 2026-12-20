@@ -1,51 +1,56 @@
-# Deploy (step 9) — free: Neon (Postgres) + Streamlit Community Cloud
+# Deploy (step 9) — free: Neon (Postgres) + Render (app) + your domain
 
-Result: a public link with a login page. Nothing secret lives in the repo.
+Result: **https://data-agent.abp-ai.org** with a login page. Nothing secret lives in the repo.
+(Streamlit Community Cloud can't use a custom domain, so the app runs on Render.)
 
-## 1. Database on Neon (5 min)
-1. Sign up at neon.tech (GitHub login is fine) → **New project** → region close to you (e.g. Frankfurt).
-2. Copy the connection string (Dashboard → **Connect**). It looks like
-   `postgresql://neondb_owner:...@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
-3. In VS Code, open the project folder → **Terminal → New Terminal**, then:
+## 1. Database on Neon
+1. neon.tech → New project → region **AWS Europe (Frankfurt)** → copy the connection string.
+2. VS Code terminal in the project folder:
    ```bash
    pip install -r requirements.txt
-   python scripts/setup_cloud_db.py "<the Neon connection string>"
+   python scripts/setup_cloud_db.py "<Neon connection string>"
    ```
-   It prints `AGENT_DSN` and `AUDIT_DSN`. Keep that terminal open for step 3.
+   It prints `AGENT_DSN` and `AUDIT_DSN`. (Local only: `python scripts/fill_env.py` writes them into `.env`.)
 
 ## 2. Users
 ```bash
 python scripts/hash_password.py hesham
-python scripts/hash_password.py demo        # optional second user for recruiters
+python scripts/hash_password.py demo       # optional: a login for recruiters
 ```
-Each prints `name:pbkdf2_sha256$...`. Join them with a comma.
+Join the printed lines with a comma → `APP_USERS`.
 
-## 3. App on Streamlit Community Cloud
-1. share.streamlit.io → sign in with GitHub → **Create app** → repo `HeshamAshrf93/data-agent`,
-   branch `main`, file `app/streamlit_app.py`.
-2. **Advanced settings → Secrets**, paste (TOML):
-   ```toml
-   AGENT_DSN = "postgresql://agent_ro:...?sslmode=require"
-   AUDIT_DSN = "postgresql://audit_writer:...?sslmode=require"
-   APP_USERS = "hesham:pbkdf2_sha256$...,demo:pbkdf2_sha256$..."
-   DOMAIN = "bank"
-   AS_OF_DATE = "2026-12-15"
-   ASK_RATE_LIMIT = "20/3600"
-   LLM_MODEL = "anthropic:claude-haiku-5-5"
-   ANTHROPIC_API_KEY = "sk-ant-..."
-   ```
-   (Without an LLM key the Dashboard still works; only **Ask** needs it.)
-3. **Deploy**. Open the link → sign in.
+## 3. Free LLM keys (fallback chain — at least one, ideally all five)
+| Provider | Key page | Env var |
+|---|---|---|
+| Google AI Studio (Gemini) | aistudio.google.com → Get API key | `GOOGLE_API_KEY` |
+| Groq | console.groq.com/keys | `GROQ_API_KEY` |
+| Cerebras | cloud.cerebras.ai → API keys | `CEREBRAS_API_KEY` |
+| Mistral (Experiment plan) | console.mistral.ai → API keys | `MISTRAL_API_KEY` |
+| OpenRouter | openrouter.ai/keys | `OPENROUTER_API_KEY` |
+
+`LLM_MODELS` lists them in order; when one is rate-limited or down, the next answers. Free tiers may use
+prompts for training — fine for the synthetic demo, not for real customer data.
+
+## 4. App on Render
+1. render.com → sign in with GitHub → **New → Blueprint** → repo `HeshamAshrf93/data-agent` → it reads `render.yaml`.
+2. Fill the secret values it asks for: `AGENT_DSN`, `AUDIT_DSN`, `APP_USERS`, and the LLM keys you have.
+3. **Apply**. First build takes a few minutes; then open `https://data-agent-xxxx.onrender.com` and sign in.
+   The free plan sleeps when idle, so the first visit after a while takes longer to wake up.
+
+## 5. Your domain (Namecheap → abp-ai.org)
+1. Render → the service → **Settings → Custom Domains → Add** → `data-agent.abp-ai.org`.
+2. Namecheap → Domain List → abp-ai.org → **Manage → Advanced DNS → Add new record**:
+   `CNAME` · Host `data-agent` · Value `<your-service>.onrender.com` · TTL Automatic.
+3. Back in Render → **Verify**. Render issues the HTTPS certificate automatically.
 
 ## Staging → production
-- **Staging** = a second Streamlit app from a `staging` branch, pointing at a Neon **branch** of the same project
-  (Neon → Branches → Create). Test there first.
-- **Production** = `main`. Merge only after CI is green.
+- **Staging** = a second Render service from a `staging` branch, pointing at a Neon **branch** of the same project
+  (`staging-data-agent.abp-ai.org`). Test there first. **Production** = `main`, merged only after CI is green.
 
 ## Rollback
-Streamlit Cloud redeploys on every push to `main`. To roll back: `git revert <bad merge>` and push
-(or in GitHub: open the PR → **Revert**). Neon keeps point-in-time restore for the database.
+Render redeploys on every push to `main`; in the dashboard **Events → pick an earlier deploy → Rollback**,
+or `git revert <bad merge>` and push. Neon keeps point-in-time restore for the database.
 
 ## After deploy
-- Set a spending limit on your LLM provider account.
-- Never put `ADMIN_DSN` in the app secrets.
+- Rotate the Neon owner password if it was ever shared, then never put `ADMIN_DSN` in Render.
+- Set spending limits on any paid provider account.

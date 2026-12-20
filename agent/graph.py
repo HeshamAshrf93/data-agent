@@ -21,7 +21,7 @@ from langgraph.graph import END, START, StateGraph
 from . import db, prompts as P
 from .config import Domain, load_domain
 from .guards import pre_route, redact, redact_value
-from .llm import LLM, LangChainLLM
+from .llm import LLM, from_env
 from .retrieval import PolicyIndex, SchemaIndex, parse_policies
 from .tracing import summarize, traced, write_trace
 from .validator import validate
@@ -75,7 +75,7 @@ class Agent:
     # lazy resources (DB introspection runs once per process)
     @cached_property
     def llm(self) -> LLM:
-        return self._llm or LangChainLLM()
+        return self._llm or from_env()
 
     @cached_property
     def schema_index(self) -> SchemaIndex:

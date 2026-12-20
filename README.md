@@ -119,7 +119,7 @@ python domains/bank/evals/build_expected.py "$AGENT_DSN"
 
 ## Security & deploy
 - Login, lockout, per-user rate limits and the threat model: [SECURITY.md](SECURITY.md)
-- Free public deploy (Neon + Streamlit Community Cloud), staging and rollback: [DEPLOY.md](DEPLOY.md)
+- Free public deploy (Neon + Render + custom domain data-agent.abp-ai.org), staging and rollback: [DEPLOY.md](DEPLOY.md)
 
 ## Agent skill
 Available free on Agensi: https://www.agensi.io/skills/data-agent-ask-your-postgres-in-plain-language
