@@ -30,10 +30,11 @@ cases:
     type: sql
     order_matters: true
     gold_sql: |
-      SELECT c.customer_id, c.full_name, l.product, l.outstanding, l.days_past_due
+      SELECT c.customer_id, c.full_name, SUM(l.outstanding) AS total_outstanding
       FROM loans l JOIN customers c USING (customer_id)
       WHERE l.days_past_due > 90 AND l.status <> 'closed'
-      ORDER BY l.outstanding DESC LIMIT 10
+      GROUP BY c.customer_id, c.full_name
+      ORDER BY total_outstanding DESC LIMIT 10
 - id: S03
   split: dev
   category: sql
