@@ -1,6 +1,7 @@
 """Rebuild the frozen gold answers, then run the holdout split and the red-team set once.
 
-    python -u scripts/rebuild_and_eval.py
+    python -u scripts/rebuild_and_eval.py                 # holdout + red-team
+    python -u scripts/rebuild_and_eval.py holdout2        # any split names; "redteam" = red-team file
 """
 import os
 import subprocess
@@ -13,11 +14,10 @@ from agent.config import load_domain  # noqa: E402  (loads .env)
 
 d = load_domain()
 py = sys.executable
-steps = [
-    [py, str(d.dir / "evals" / "build_expected.py"), d.agent_dsn],
-    [py, "-u", "-m", "evals.run", "--split", "holdout"],
-    [py, "-u", "-m", "evals.run", "--file", "redteam"],
-]
+targets = sys.argv[1:] or ["holdout", "redteam"]
+steps = [[py, str(d.dir / "evals" / "build_expected.py"), d.agent_dsn]]
+for t in targets:
+    steps.append([py, "-u", "-m", "evals.run"] + (["--file", "redteam"] if t == "redteam" else ["--split", t]))
 for cmd in steps:
     shown = [c if c != d.agent_dsn else "<AGENT_DSN>" for c in cmd]
     print("\n>>>", " ".join(shown[1:]), flush=True)
