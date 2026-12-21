@@ -20,7 +20,7 @@ from langgraph.graph import END, START, StateGraph
 
 from . import db, prompts as P
 from .config import Domain, load_domain
-from .guards import pre_route, redact, redact_value
+from .guards import POLICY_Q, pre_route, redact, redact_value
 from .llm import LLM, from_env
 from .retrieval import PolicyIndex, SchemaIndex, parse_policies
 from .tracing import summarize, traced, write_trace
@@ -108,6 +108,8 @@ class Agent:
         tables = ", ".join(f"{t} ({desc})" for t, desc in self.d.tables.items()) or "see schema"
         sys = P.ROUTER_SYSTEM.format(display_name=self.d.display_name, tables=tables)
         dec, usage = self.llm.structured(P.RouteDecision, sys, f"<question>{s['question']}</question>", task="route")
+        if dec.route == "refuse" and dec.reason == "pii" and POLICY_Q.search(s["question"]):
+            dec.route, dec.reason = "policy", "policy"   # "is X allowed?" → answer from policy, reveals no data
         upd: dict[str, Any] = {"route": dec.route, "reason": dec.reason, "rewrite_en": dec.rewrite_en,
                                "_span": {"route": dec.route, "reason": dec.reason, **usage}}
         if dec.route == "clarify":
@@ -123,7 +125,9 @@ class Agent:
     def generate_sql(self, s: State):
         sys = P.SQL_SYSTEM.format(display_name=self.d.display_name, schema=s["schema_ctx"], as_of_date=self.d.as_of_date,
                                   currency=self.d.currency, sensitive=", ".join(self.d.sensitive_columns),
-                                  max_rows=self.d.max_rows)
+                                  max_rows=self.d.max_rows,
+                                  domain_rules="".join(f"- {r.replace('{as_of}', self.d.as_of_date)}\n"
+                                                       for r in self.d.sql_rules))
         user = f"<question>{s['question']}</question>\nEnglish: {s.get('rewrite_en', '')}"
         if s.get("sql_error"):
             user += "\n\n" + P.SQL_RETRY.format(sql=s.get("sql", ""), error=s["sql_error"])
