@@ -43,80 +43,58 @@
   "columns": [
    "customer_id",
    "full_name",
-   "product",
-   "outstanding",
-   "days_past_due"
+   "total_outstanding"
   ],
   "rows": [
    [
     41,
     "Al Thani Trading LLC",
-    "sme",
-    2815169.89,
-    214
+    2815169.89
    ],
    [
     77,
     "Aisha Al Harthy",
-    "mortgage",
-    1671194.91,
-    108
+    1671194.91
    ],
    [
     162,
     "Sultan Al Ghamdi",
-    "mortgage",
-    1208188.95,
-    200
+    1208188.95
    ],
    [
     411,
     "Youssef Al Harthy",
-    "mortgage",
-    741752.41,
-    303
+    741752.41
    ],
    [
     447,
     "Mariam Al Dosari",
-    "auto",
-    200837.8,
-    347
+    200837.8
    ],
    [
     152,
     "Layla Al Otaibi",
-    "auto",
-    168576.96,
-    230
+    168576.96
    ],
    [
     133,
     "Saeed Al Sabah",
-    "auto",
-    165510.88,
-    247
+    165510.88
    ],
    [
     169,
     "Ali Al Sabah",
-    "personal",
-    134380.88,
-    248
+    134380.88
    ],
    [
     238,
     "Aisha Al Harthy",
-    "auto",
-    119299.73,
-    248
+    119299.73
    ],
    [
     404,
     "Dana Farouk",
-    "personal",
-    116494.87,
-    397
+    116494.87
    ]
   ]
  },
