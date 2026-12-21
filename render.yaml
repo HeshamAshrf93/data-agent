@@ -19,13 +19,17 @@ services:
         value: "2026-12-15"
       - key: ASK_RATE_LIMIT
         value: "20/3600"
+      - key: PUBLIC_DEMO              # no login: synthetic data only
+        value: "1"
+      - key: DEMO_RATE_LIMIT          # per visitor
+        value: "10/3600"
+      - key: DEMO_GLOBAL_LIMIT        # whole site, protects the free LLM quotas
+        value: "150/3600"
       - key: LLM_MODELS
         value: groq:openai/gpt-oss-120b,google_genai:gemini-flash-lite-latest,groq:qwen/qwen3.8-27b,openrouter:z-ai/glm-5.3:free,openrouter:openrouter/free
       - key: AGENT_DSN
         sync: false
       - key: AUDIT_DSN
-        sync: false
-      - key: APP_USERS
         sync: false
       - key: GOOGLE_API_KEY
         sync: false

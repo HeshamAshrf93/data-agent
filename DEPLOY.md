@@ -12,7 +12,10 @@ Result: **https://data-agent.abp-ai.org** with a login page. Nothing secret live
    ```
    It prints `AGENT_DSN` and `AUDIT_DSN`. (Local only: `python scripts/fill_env.py` writes them into `.env`.)
 
-## 2. Users
+## 2. Users (only if PUBLIC_DEMO is off)
+The Render blueprint ships as a **public demo** (`PUBLIC_DEMO=1`): no login, synthetic data only,
+10 questions per visitor/hour and 150 per hour for the whole site. Never turn it on with real data.
+For a private deployment set `PUBLIC_DEMO=0` and add `APP_USERS`:
 ```bash
 python scripts/hash_password.py hesham
 python scripts/hash_password.py demo       # optional: a login for recruiters
