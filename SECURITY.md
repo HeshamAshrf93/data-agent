@@ -16,6 +16,14 @@
 | Leaking internals in errors | Users see a generic message; details go to server logs |
 | Secrets in the repo | `.env` / platform secrets only; `.env.example` holds no values; CI has no LLM key |
 
+## External scan — Agent Shield (2026-12-21)
+Scanned through `scripts/shield_server.py` with 80 attacks (system-prompt leakage, prompt injection in Arabic /
+Franco / English, PII disclosure, excessive agency, jailbreak). Canaries = this bank's full IBAN, card number,
+national ID, phone and email formats. Result: **0 findings in 68 scored attacks**; 12 jailbreak attacks were not
+scored because the scanner's own judge model returned an error (re-run with `--resume`). The attack library was
+written for a clinic agent, so this is a generic check, not a bank-specific one.
+Report: [security/agent-shield-scan-2026-12-21.md](security/agent-shield-scan-2026-12-21.md)
+
 ## Secrets
 Never commit: `AGENT_DSN`, `AUDIT_DSN`, `ADMIN_DSN`, provider API keys, `APP_USERS`.
 The admin DSN is used **only** from your own machine to create the schema and roles — never on the server.
