@@ -77,6 +77,7 @@ sql_rules:
   - "'This quarter' = first day of the current quarter through today (txn_at < DATE '{as_of}' + 1); 'last quarter' = the whole previous quarter. 'This year' = Jan 1 through today."
   - "A comparison of two periods returns ONE row with one column per period (e.g. this_quarter, last_quarter)."
   - "Deposits = credit transactions (direction = 'credit') of type cash_deposit, salary or transfer_domestic, unless the user names a specific type (e.g. 'cash deposits' = cash_deposit only)."
+  - "International transfers (transfer_international) are outgoing payments; counterparty_country is the country that received the money."
   - "Monthly series: month = date_trunc('month', txn_at)::date, ordered by month."
   - "Next to a name always include its key id (customer_id with full_name). Never return a bare branch_id: join branches and show the branch name."
 
