@@ -75,14 +75,28 @@ st.sidebar.title("📊 Data Agent")
 st.sidebar.caption(f"{d.display_name} · data as of {d.as_of_date}")
 @st.cache_resource
 def guards():
-    n, w = security.ask_limit()
+    if security.demo_mode():
+        (n, w), _ = security.demo_limits()
+    else:
+        n, w = security.ask_limit()
     return security.LoginGuard(), security.RateLimiter(n, w)
+
+
+@st.cache_resource
+def site_guard():
+    _, (n, w) = security.demo_limits()
+    return security.RateLimiter(n, w)
 
 
 def login_gate() -> str:
     """Returns the signed-in username. The audit log uses it — users can't type someone else's name."""
     if security.auth_disabled():
         return "local_dev"
+    if security.demo_mode():
+        import uuid
+        if "demo_id" not in st.session_state:
+            st.session_state.demo_id = "demo-" + uuid.uuid4().hex[:8]
+        return st.session_state.demo_id
     if st.session_state.get("user"):
         return st.session_state.user
     users = security.load_users()
@@ -111,7 +125,9 @@ if not security.auth_disabled() and "change_me" in (os.getenv("AGENT_DSN", "") +
     st.stop()
 user_id = login_gate()
 st.sidebar.markdown(f"Signed in as **{user_id}**")
-if not security.auth_disabled() and st.sidebar.button("Sign out"):
+if security.demo_mode():
+    st.sidebar.success("Public demo · synthetic bank data · read-only")
+elif not security.auth_disabled() and st.sidebar.button("Sign out"):
     st.session_state.clear()
     st.rerun()
 st.sidebar.info("Synthetic data. Read-only. Account/card numbers are masked and never shown.")
@@ -154,6 +170,9 @@ with tab_ask:
     q = st.chat_input("Ask about the data or a policy…", max_chars=500)
     if q and not guards()[1].allow(user_id):
         st.warning(f"Question limit reached. Try again in {guards()[1].retry_after(user_id) // 60 + 1} min.")
+        q = None
+    if q and security.demo_mode() and not site_guard().allow("site"):
+        st.warning("The public demo is busy right now. Please try again in a few minutes.")
         q = None
     if q:
         with st.spinner("Thinking…"):

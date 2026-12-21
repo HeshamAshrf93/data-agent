@@ -53,6 +53,23 @@ def auth_disabled() -> bool:
     return os.getenv("AUTH_DISABLED", "") == "1"
 
 
+def demo_mode() -> bool:
+    """PUBLIC_DEMO=1: anyone can try it without a login — only for synthetic demo data."""
+    return os.getenv("PUBLIC_DEMO", "") == "1"
+
+
+def demo_limits() -> tuple[tuple[int, int], tuple[int, int]]:
+    """(per visitor, whole site): DEMO_RATE_LIMIT="10/3600", DEMO_GLOBAL_LIMIT="150/3600"."""
+    def parse(var, default):
+        try:
+            n, w = os.getenv(var, default).split("/")
+            return max(1, int(n)), max(1, int(w))
+        except ValueError:
+            n, w = default.split("/")
+            return int(n), int(w)
+    return parse("DEMO_RATE_LIMIT", "10/3600"), parse("DEMO_GLOBAL_LIMIT", "150/3600")
+
+
 class RateLimiter:
     """Sliding window per key, in memory (one app process). Thread-safe."""
 

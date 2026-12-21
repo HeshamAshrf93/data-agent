@@ -8,7 +8,8 @@
 | Prompt injection inside the data | Query results are treated as data, never as instructions |
 | Slow / huge queries | `statement_timeout` 5s + row cap (`max_rows`) |
 | Tampering with the audit log | Separate `audit_writer` role, insert-only; LLM SQL never runs on it |
-| Someone uses the app without permission | Login (`APP_USERS`, PBKDF2-SHA256, 200k iterations) |
+| Someone uses the app without permission | Login (`APP_USERS`, PBKDF2-SHA256, 200k iterations). The public demo (`PUBLIC_DEMO=1`) skips login and is allowed only on synthetic data |
+| Public demo abuse / free-quota drain | Per-visitor (10/h) and whole-site (150/h) question limits |
 | Password guessing | 5 wrong passwords → username locked 15 min; same timing for unknown users |
 | Spoofing another user in the audit log | `user_id` comes from the login, not from a text box |
 | Runaway LLM cost | Per-user question limit (`ASK_RATE_LIMIT`, default 20/hour) |

@@ -47,3 +47,12 @@ def test_login_guard_locks_after_failures():
 def test_unknown_user_fails():
     g = LoginGuard()
     assert g.check("nobody", "whatever-pass", {}) is None
+
+
+def test_demo_limits_parse(monkeypatch):
+    from agent.security import demo_limits, demo_mode
+    monkeypatch.setenv("PUBLIC_DEMO", "1")
+    monkeypatch.setenv("DEMO_RATE_LIMIT", "5/60")
+    monkeypatch.setenv("DEMO_GLOBAL_LIMIT", "bad")
+    assert demo_mode()
+    assert demo_limits() == ((5, 60), (150, 3600))
