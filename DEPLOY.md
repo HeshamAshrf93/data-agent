@@ -25,7 +25,7 @@ Join the printed lines with a comma → `APP_USERS`.
 | Google AI Studio (Gemini) | aistudio.google.com → Get API key | `GOOGLE_API_KEY` |
 | Groq | console.groq.com/keys | `GROQ_API_KEY` |
 | Cerebras | cloud.cerebras.ai → API keys | `CEREBRAS_API_KEY` |
-| Mistral (Experiment plan) | console.mistral.ai → API keys | `MISTRAL_API_KEY` |
+| Mistral (API is pay-as-you-go now, not free — optional) | console.mistral.ai → API keys | `MISTRAL_API_KEY` |
 | OpenRouter (+ `openrouter/free` random free model) | openrouter.ai/keys | `OPENROUTER_API_KEY` |
 | Requesty (200 free requests/day) | requesty.ai → API keys; add `requesty:<free model id>` to `LLM_MODELS` | `REQUESTY_API_KEY` |
 

@@ -20,7 +20,7 @@ services:
       - key: ASK_RATE_LIMIT
         value: "20/3600"
       - key: LLM_MODELS
-        value: groq:openai/gpt-oss-120b,google_genai:gemini-flash-lite-latest,groq:qwen/qwen3.8-27b,openrouter:z-ai/glm-5.3:free,mistral:mistral-small-latest,openrouter:openrouter/free
+        value: groq:openai/gpt-oss-120b,google_genai:gemini-flash-lite-latest,groq:qwen/qwen3.8-27b,openrouter:z-ai/glm-5.3:free,openrouter:openrouter/free
       - key: AGENT_DSN
         sync: false
       - key: AUDIT_DSN
