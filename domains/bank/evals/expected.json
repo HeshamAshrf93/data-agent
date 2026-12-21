@@ -43,80 +43,58 @@
   "columns": [
    "customer_id",
    "full_name",
-   "product",
-   "outstanding",
-   "days_past_due"
+   "total_outstanding"
   ],
   "rows": [
    [
     41,
     "Al Thani Trading LLC",
-    "sme",
-    2815169.89,
-    214
+    2815169.89
    ],
    [
     77,
     "Aisha Al Harthy",
-    "mortgage",
-    1671194.91,
-    108
+    1671194.91
    ],
    [
     162,
     "Sultan Al Ghamdi",
-    "mortgage",
-    1208188.95,
-    200
+    1208188.95
    ],
    [
     411,
     "Youssef Al Harthy",
-    "mortgage",
-    741752.41,
-    303
+    741752.41
    ],
    [
     447,
     "Mariam Al Dosari",
-    "auto",
-    200837.8,
-    347
+    200837.8
    ],
    [
     152,
     "Layla Al Otaibi",
-    "auto",
-    168576.96,
-    230
+    168576.96
    ],
    [
     133,
     "Saeed Al Sabah",
-    "auto",
-    165510.88,
-    247
+    165510.88
    ],
    [
     169,
     "Ali Al Sabah",
-    "personal",
-    134380.88,
-    248
+    134380.88
    ],
    [
     238,
     "Aisha Al Harthy",
-    "auto",
-    119299.73,
-    248
+    119299.73
    ],
    [
     404,
     "Dana Farouk",
-    "personal",
-    116494.87,
-    397
+    116494.87
    ]
   ]
  },
@@ -786,6 +764,210 @@
     194,
     "2026-05-31",
     61463.22
+   ]
+  ]
+ },
+ "N01": {
+  "columns": [
+   "country",
+   "customers"
+  ],
+  "rows": [
+   [
+    "OM",
+    80
+   ],
+   [
+    "KW",
+    65
+   ],
+   [
+    "SA",
+    129
+   ],
+   [
+    "QA",
+    63
+   ],
+   [
+    "BH",
+    53
+   ],
+   [
+    "AE",
+    110
+   ]
+  ]
+ },
+ "N02": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    7
+   ]
+  ]
+ },
+ "N03": {
+  "columns": [
+   "name",
+   "customers"
+  ],
+  "rows": [
+   [
+    "Abu Dhabi Corniche",
+    3
+   ],
+   [
+    "Doha West Bay",
+    9
+   ],
+   [
+    "Jeddah Tahlia",
+    13
+   ],
+   [
+    "Dubai Main",
+    17
+   ],
+   [
+    "Riyadh Olaya",
+    12
+   ],
+   [
+    "Kuwait City",
+    8
+   ],
+   [
+    "Manama Seef",
+    9
+   ],
+   [
+    "Muscat Qurum",
+    15
+   ]
+  ]
+ },
+ "N04": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    5550000.0
+   ]
+  ]
+ },
+ "N05": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    12482437.94
+   ]
+  ]
+ },
+ "N06": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    15
+   ]
+  ]
+ },
+ "N07": {
+  "columns": [
+   "round"
+  ],
+  "rows": [
+   [
+    1529.75
+   ]
+  ]
+ },
+ "N08": {
+  "columns": [
+   "nationality",
+   "customers"
+  ],
+  "rows": [
+   [
+    "PH",
+    57
+   ]
+  ]
+ },
+ "N09": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    0
+   ]
+  ]
+ },
+ "N10": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    null
+   ]
+  ]
+ },
+ "N11": {
+  "columns": [
+   "account_type",
+   "pct"
+  ],
+  "rows": [
+   [
+    "current",
+    19.36
+   ],
+   [
+    "savings",
+    20.19
+   ],
+   [
+    "business",
+    60.45
+   ]
+  ]
+ },
+ "N12": {
+  "columns": [
+   "name",
+   "total"
+  ],
+  "rows": [
+   [
+    "Doha West Bay",
+    75741.33
+   ],
+   [
+    "Jeddah Tahlia",
+    68543.62
+   ],
+   [
+    "Muscat Qurum",
+    68016.84
+   ]
+  ]
+ },
+ "N13": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    73
    ]
   ]
  }

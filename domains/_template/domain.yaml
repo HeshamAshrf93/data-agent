@@ -27,3 +27,7 @@ glossary:                         # extra words (Arabic / dialect / jargon) -> t
 #       title: Orders per month
 #       kind: line
 #       sql: SELECT to_char(date_trunc('month', order_date), 'YYYY-MM') AS month, count(*) AS n FROM agent.orders GROUP BY 1 ORDER BY 1
+
+# Business definitions the SQL writer must follow ({as_of} = as_of_date). Example:
+sql_rules:
+  # - "Revenue excludes refunded orders (status <> 'refunded')."
