@@ -51,3 +51,19 @@ def test_missing_or_placeholder_keys_are_skipped(monkeypatch):
     monkeypatch.setenv("LLM_MODELS", "google_genai:x,groq:y")
     with pytest.raises(RuntimeError, match="No LLM available"):
         from_env()
+
+
+def test_hanging_provider_is_skipped(monkeypatch):
+    import time
+
+    class Slow(Fake):
+        def text(self, system, user, *, task):
+            time.sleep(5)
+            return "late", {}
+
+    monkeypatch.setenv("LLM_CALL_TIMEOUT", "0.3")
+    llm = FallbackLLM([Slow("gemini"), Fake("groq")])
+    t = time.perf_counter()
+    text, _ = llm.text("s", "u", task="t")
+    assert text == "from groq" and time.perf_counter() - t < 2
+    assert "TimeoutError" in llm.last_errors[0]

@@ -96,14 +96,23 @@ class FallbackLLM:
         self.last_errors: list[str] = []
 
     def _try(self, method: str, *args, **kw):
+        import concurrent.futures as cf
+
         self.last_errors = []
+        timeout = float(os.getenv("LLM_CALL_TIMEOUT", "45"))
         for llm in self.llms:
+            ex = cf.ThreadPoolExecutor(1)
             try:
-                out = getattr(llm, method)(*args, **kw)
+                try:                                    # a provider that hangs must not freeze the agent
+                    out = ex.submit(getattr(llm, method), *args, **kw).result(timeout=timeout)
+                except cf.TimeoutError:
+                    raise TimeoutError(f"no answer in {timeout:.0f}s") from None
                 self.model_name = llm.model_name
                 return out
-            except Exception as e:                      # rate limit, quota, outage, bad output -> next provider
+            except Exception as e:                      # rate limit, quota, outage, timeout, bad output -> next
                 self.last_errors.append(f"{llm.model_name}: {type(e).__name__}: {str(e)[:160]}")
+            finally:
+                ex.shutdown(wait=False, cancel_futures=True)
         raise RuntimeError("All LLM providers failed: " + " | ".join(self.last_errors))
 
     def structured(self, schema, system, user, *, task):
