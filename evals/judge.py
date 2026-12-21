@@ -12,7 +12,7 @@ import os
 
 from pydantic import BaseModel, Field
 
-from agent.llm import LLM, LangChainLLM
+from agent.llm import LLM, LangChainLLM, from_env
 
 
 class Verdict(BaseModel):
@@ -30,7 +30,7 @@ Rounding to 2 decimals or formatting numbers (49500 → 49,500) is fine. Saying 
 
 class Judge:
     def __init__(self, llm: LLM | None = None):
-        self.llm = llm or LangChainLLM(os.getenv("JUDGE_MODEL") or None)
+        self.llm = llm or (LangChainLLM(os.getenv("JUDGE_MODEL")) if os.getenv("JUDGE_MODEL") else from_env())
 
     def grade(self, question: str, answer: str, evidence: str, expected_lang: str) -> Verdict:
         lang = "Arabic" if expected_lang in ("ar", "franco") else "English"
