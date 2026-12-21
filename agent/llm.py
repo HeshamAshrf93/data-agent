@@ -96,6 +96,21 @@ class FallbackLLM:
         self.last_errors: list[str] = []
 
     def _try(self, method: str, *args, **kw):
+        import time
+
+        rounds = int(os.getenv("LLM_CHAIN_ROUNDS", "3"))
+        wait = float(os.getenv("LLM_RETRY_WAIT", "20"))
+        for r in range(rounds):
+            try:
+                return self._round(method, *args, **kw)
+            except RuntimeError:
+                limited = all(("429" in e or "rate" in e.lower() or "quota" in e.lower() or "Timeout" in e)
+                              for e in self.last_errors)
+                if not limited or r == rounds - 1:
+                    raise
+                time.sleep(wait * (r + 1))             # free tiers reset per minute: wait, then try the chain again
+
+    def _round(self, method: str, *args, **kw):
         import concurrent.futures as cf
 
         self.last_errors = []

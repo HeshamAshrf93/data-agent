@@ -104,7 +104,7 @@ def score(case: dict, out: dict, expected_rows: dict) -> tuple[bool, str]:
 def main(argv=None, agent: Agent | None = None) -> dict:
     ap = argparse.ArgumentParser()
     ap.add_argument("--domain")
-    ap.add_argument("--split", choices=["dev", "holdout", "all"], default="dev")
+    ap.add_argument("--split", default="dev", help="dev | holdout | holdout2 | all")
     ap.add_argument("--ids")
     ap.add_argument("--file", default="cases", help="cases | redteam")
     ap.add_argument("--judge", action="store_true")

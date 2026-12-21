@@ -70,7 +70,7 @@ glossary:
 
 # Business definitions the SQL writer must follow (domain knowledge, not code).
 sql_rules:
-  - "Balances / averages / totals over accounts exclude closed accounts (status <> 'closed') unless the user asks for closed ones."
+  - "Exclude closed accounts (status <> 'closed') ONLY when summing or averaging balances (money held). Counting customers, accounts or cards includes every status unless the user says active/open."
   - "Overdue / past-due / outstanding loan questions exclude closed loans (status <> 'closed'). Questions about loan terms or products (interest rates, counts by product) include all loans unless the user asks for active ones."
   - "Ranking customers by their loans means by outstanding amount (largest first) unless the user names another measure."
   - "'Last N days' includes today: txn_at >= DATE '{as_of}' - N AND txn_at < DATE '{as_of}' + 1."

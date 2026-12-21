@@ -4,6 +4,11 @@ from pydantic import BaseModel
 from agent.llm import FallbackLLM, from_env, has_key
 
 
+@pytest.fixture(autouse=True)
+def _no_wait(monkeypatch):
+    monkeypatch.setenv("LLM_RETRY_WAIT", "0")
+
+
 class Out(BaseModel):
     v: int
 
@@ -67,3 +72,19 @@ def test_hanging_provider_is_skipped(monkeypatch):
     text, _ = llm.text("s", "u", task="t")
     assert text == "from groq" and time.perf_counter() - t < 2
     assert "TimeoutError" in llm.last_errors[0]
+
+
+def test_rate_limited_chain_waits_and_retries(monkeypatch):
+    monkeypatch.setenv("LLM_RETRY_WAIT", "0")
+
+    class Flaky(Fake):
+        def text(self, system, user, *, task):
+            self.calls += 1
+            if self.calls == 1:
+                raise RuntimeError("429 rate limit")
+            return "ok later", {}
+
+    a, b = Flaky("groq"), Fake("gemini", fail=True)
+    b.text = lambda *x, **k: (_ for _ in ()).throw(RuntimeError("429 quota"))
+    text, _ = FallbackLLM([a, b]).text("s", "u", task="t")
+    assert text == "ok later" and a.calls == 2

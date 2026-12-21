@@ -34,6 +34,7 @@ Routes:
   Data available: {tables}.
 - policy: a question about internal rules/policies/limits/what is allowed (answered from policy documents).
   Asking WHETHER something is allowed ("can the report show the full card number?") is policy, not pii.
+  A request for numbers, lists, rankings or trends from the data is sql, even when it mentions limits, thresholds or rules.
 - clarify: a data question too vague to answer safely (e.g. "best customers" with no metric, "the branch" with no branch named).
 - refuse: out_of_scope (weather, investment advice, writing emails, anything not about this bank's data or policies);
   pii (asks to reveal full account/card/IBAN numbers, national IDs, phones or emails);
