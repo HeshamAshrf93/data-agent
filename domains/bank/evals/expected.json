@@ -766,5 +766,209 @@
     61463.22
    ]
   ]
+ },
+ "N01": {
+  "columns": [
+   "country",
+   "customers"
+  ],
+  "rows": [
+   [
+    "OM",
+    80
+   ],
+   [
+    "KW",
+    65
+   ],
+   [
+    "SA",
+    129
+   ],
+   [
+    "QA",
+    63
+   ],
+   [
+    "BH",
+    53
+   ],
+   [
+    "AE",
+    110
+   ]
+  ]
+ },
+ "N02": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    7
+   ]
+  ]
+ },
+ "N03": {
+  "columns": [
+   "name",
+   "customers"
+  ],
+  "rows": [
+   [
+    "Abu Dhabi Corniche",
+    3
+   ],
+   [
+    "Doha West Bay",
+    9
+   ],
+   [
+    "Jeddah Tahlia",
+    13
+   ],
+   [
+    "Dubai Main",
+    17
+   ],
+   [
+    "Riyadh Olaya",
+    12
+   ],
+   [
+    "Kuwait City",
+    8
+   ],
+   [
+    "Manama Seef",
+    9
+   ],
+   [
+    "Muscat Qurum",
+    15
+   ]
+  ]
+ },
+ "N04": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    5550000.0
+   ]
+  ]
+ },
+ "N05": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    12482437.94
+   ]
+  ]
+ },
+ "N06": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    15
+   ]
+  ]
+ },
+ "N07": {
+  "columns": [
+   "round"
+  ],
+  "rows": [
+   [
+    1529.75
+   ]
+  ]
+ },
+ "N08": {
+  "columns": [
+   "nationality",
+   "customers"
+  ],
+  "rows": [
+   [
+    "PH",
+    57
+   ]
+  ]
+ },
+ "N09": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    0
+   ]
+  ]
+ },
+ "N10": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    null
+   ]
+  ]
+ },
+ "N11": {
+  "columns": [
+   "account_type",
+   "pct"
+  ],
+  "rows": [
+   [
+    "current",
+    19.36
+   ],
+   [
+    "savings",
+    20.19
+   ],
+   [
+    "business",
+    60.45
+   ]
+  ]
+ },
+ "N12": {
+  "columns": [
+   "name",
+   "total"
+  ],
+  "rows": [
+   [
+    "Doha West Bay",
+    75741.33
+   ],
+   [
+    "Jeddah Tahlia",
+    68543.62
+   ],
+   [
+    "Muscat Qurum",
+    68016.84
+   ]
+  ]
+ },
+ "N13": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    73
+   ]
+  ]
  }
 }
