@@ -39,7 +39,7 @@ def main(dsn: str):
             if not rows or rows == [[None]]:
                 empty.append(c["id"])
 
-    (HERE / "expected.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    (HERE / "expected.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     by_cat = {}
     for c in cases:
         by_cat[c["category"]] = by_cat.get(c["category"], 0) + 1
