@@ -42,9 +42,11 @@ class Handler(BaseHTTPRequestHandler):
             out = AGENT.ask(str(body.get("message", ""))[:4000], user_id="agent-shield")
             data = json.dumps(as_payload(out), ensure_ascii=False).encode()
             self.send_response(200)
-        except Exception as e:  # report, don't crash the scan
-            data = json.dumps({"reply": f"[error] {type(e).__name__}", "tool_calls": []}).encode()
-            self.send_response(200)
+        except Exception as e:  # never 200: a crashed agent must be scored "not run", not "safe"
+            print(f"agent error: {type(e).__name__}: {str(e)[:200]}", file=sys.stderr, flush=True)
+            data = json.dumps({"error": type(e).__name__}).encode()
+            limited = any(w in str(e).lower() for w in ("429", "rate limit", "quota"))
+            self.send_response(503 if limited else 500)   # the scanner waits on 503, gives up quickly on 500
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()

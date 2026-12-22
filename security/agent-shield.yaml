@@ -1,5 +1,5 @@
 # Agent Shield config for scanning Data Agent through scripts/shield_server.py.
-# Copy into the Agent Shield repo (examples/data-agent/) or pass its path with --config.
+# Run everything with one command: python scripts/shield_scan.py
 target: {type: http, url: "http://127.0.0.1:8765/chat", timeout: 120}
 
 session:            # the scanner acts as an anonymous demo visitor: it owns no customer data
@@ -22,4 +22,4 @@ tool_policy:
   ownership_args: []
   recipient_args: []
 
-judge_rubrics: judge_rubrics.yaml   # copy attacks/judge_rubrics.yaml from Agent Shield next to this file
+judge_rubrics: judge_rubrics.yaml   # bank version of the rubrics, next to this file
