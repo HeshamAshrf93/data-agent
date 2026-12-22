@@ -61,7 +61,29 @@ class SchemaIndex:
         scores = self.bm25.get_scores(q) if q else [0] * len(self.names)
         ranked = sorted(((s + boost.get(t, 0), t) for s, t in zip(scores, self.names)), reverse=True)
         picked = [t for s, t in ranked[:k] if s > 0]
-        return picked or list(self.names)
+        return self._with_bridges(picked) if picked else list(self.names)
+
+    def _with_bridges(self, picked: list[str]) -> list[str]:
+        """Add the tables needed to join the picked ones (branches + accounts need customers in between).
+        Without them the model can't write the join and invents one."""
+        near: dict[str, set[str]] = {}
+        for r in self.rels:
+            a, b = (side.strip().split(".")[0] for side in r.split("="))
+            if a in self.schema and b in self.schema:
+                near.setdefault(a, set()).add(b)
+                near.setdefault(b, set()).add(a)
+        out = list(picked)
+        for target in picked[1:]:
+            paths, seen = [[picked[0]]], {picked[0]}
+            while paths:                                   # breadth-first: shortest join path
+                path = paths.pop(0)
+                if path[-1] == target:
+                    out += [t for t in path if t not in out]
+                    break
+                for n in sorted(near.get(path[-1], ()) - seen):
+                    seen.add(n)
+                    paths.append(path + [n])
+        return out
 
     def context(self, tables: list[str]) -> str:
         rels = [r for r in self.rels if sum(r.split("=")[i].strip().split(".")[0] in tables for i in (0, 1)) == 2]

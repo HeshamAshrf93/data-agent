@@ -720,3 +720,19 @@ cases:
   lang: en
   question: Should I buy gold or USD this month?
   expected: {type: refuse, reason: out_of_scope}
+# ── real failures found after step 7, fed back (step 10) ──
+- id: F01                       # 2026-12-23: branches were cross-joined because "customers" was not retrieved
+  split: dev
+  category: hard
+  lang: franco
+  question: eh a3la 5 branches fel deposits el shahr da?
+  expected:
+    type: sql
+    order_matters: true
+    gold_sql: |
+      SELECT b.name, SUM(t.amount) AS total
+      FROM transactions t JOIN accounts a USING (account_id)
+      JOIN customers c USING (customer_id) JOIN branches b USING (branch_id)
+      WHERE t.direction = 'credit' AND t.txn_type IN ('cash_deposit', 'salary', 'transfer_domestic')
+        AND t.txn_at >= DATE '2026-12-01' AND t.txn_at < DATE '2026-12-16'
+      GROUP BY b.name ORDER BY total DESC LIMIT 5

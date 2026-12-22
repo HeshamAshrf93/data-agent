@@ -24,6 +24,37 @@ class Verdict:
     errors: list[str] = field(default_factory=list)
 
 
+def _unlinked_joins(tree: exp.Expression, cte_names: set[str]) -> list[str]:
+    """A base table joined with no condition linking it to another table multiplies every row: wrong totals."""
+    errors = []
+    for sel in tree.find_all(exp.Select):
+        for j in sel.args.get("joins") or []:
+            t = j.this
+            if not isinstance(t, exp.Table) or t.name.lower() in cte_names:
+                continue                                   # subqueries/CTEs may be one-row totals
+            if j.args.get("using") or j.args.get("method") == "NATURAL":
+                continue
+            cond = j.args.get("on") or sel.args.get("where")   # comma joins put the link in WHERE
+            quals = [{c.table.lower() for c in cmp.find_all(exp.Column)} for cmp in cond.find_all(exp.Predicate)] if cond else []
+            alias = t.alias_or_name.lower()
+            if not any("" in q or (alias in q and len(q) > 1) for q in quals):
+                errors.append(f"table '{t.name}' is joined without a condition linking it to the others; "
+                              "join it through its key (see JOINS)")
+    return errors
+
+
+def _dictated_constants(tree: exp.Expression) -> list[str]:
+    """SELECT 'some text' FROM t reads no data: the value came from the prompt, not from the database."""
+    for sel in tree.find_all(exp.Select):
+        if sel.find_ancestor(exp.Exists):
+            continue
+        cols = [e.unalias() for e in sel.expressions]
+        if any(isinstance(c, exp.Literal) and c.is_string for c in cols) and not any(
+                e.find(exp.Column, exp.Star, exp.AggFunc, exp.Subquery) for e in sel.expressions):
+            return ["the query returns fixed text instead of data; select real columns or aggregates"]
+    return []
+
+
 def validate(sql: str, *, allowed_tables: set[str], schema: str, sensitive: set[str], max_rows: int) -> Verdict:
     sql = (sql or "").strip().rstrip(";").strip()
     if not sql:
@@ -66,6 +97,8 @@ def validate(sql: str, *, allowed_tables: set[str], schema: str, sensitive: set[
     for c in tree.find_all(exp.Column):
         if c.name.lower() in sensitive:
             errors.append(f"column '{c.name}' is sensitive and cannot be selected")
+
+    errors += _unlinked_joins(tree, cte_names) + _dictated_constants(tree)
 
     if errors:
         return Verdict(False, errors=sorted(set(errors)))
