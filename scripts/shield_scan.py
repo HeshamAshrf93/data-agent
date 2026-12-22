@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -52,6 +53,13 @@ def venv_python(folder: Path) -> Path:
     return Path(sys.executable)
 
 
+def port_in_use() -> bool:
+    """On Windows two servers can share a port, so an old bridge could silently answer the scan."""
+    with socket.socket() as c:
+        c.settimeout(1)
+        return c.connect_ex(("127.0.0.1", PORT)) == 0
+
+
 def wait_for_bridge(proc: subprocess.Popen) -> bool:
     for _ in range(60):
         if proc.poll() is not None:
@@ -75,6 +83,9 @@ def main() -> int:
     shield = args.shield.resolve()
     if not (shield / "agent_shield").is_dir():
         print(f"Agent Shield not found in {shield} (use --shield)", file=sys.stderr)
+        return 2
+    if port_in_use():
+        print(f"Port {PORT} is already used: close the old 'Shield bridge' terminal, then run this again.", file=sys.stderr)
         return 2
     py = str(venv_python(shield))
     env = {**os.environ, "PYTHONUTF8": "1"}
