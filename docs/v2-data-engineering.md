@@ -50,8 +50,17 @@ file → load (limits) → profile → checks → proposed fixes → [person app
 `engineer/evals/cases.yaml`: 24 small files with planted problems and clean control files, written before the code.
 `dev` is for tuning, `holdout` is run once at the end. Score = (check, column) pairs found / planted, and false alarms / reported.
 
+## Results
+| Split | Problems found | False alarms | Clean output exact |
+|---|---|---|---|
+| dev (14 files) | 17 / 17 | 0 | 6 / 6 |
+| holdout (10 files, first scored run) | 23 / 23 | 0 | not measured |
+
+The files are small and synthetic, and the same author wrote the files and the checks, so real files will score lower.
+Next step for the eval: add real messy files with their problems labelled by hand.
+
 ## Build order
-1. **2a** load + checks + approved fixes + CLI
+1. **2a (done)** load + checks + approved fixes + CLI
 2. **2b** loader into an isolated schema, then Ask on the uploaded table
 3. **2c** catalog with LLM descriptions
 4. **2d** interface: an Upload tab in the Streamlit demo

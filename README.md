@@ -32,6 +32,16 @@ Ask in Arabic, Egyptian/Gulf dialect, Franco-Arabic or English:
 
 Every model ships with its own eval (AUC / F1 / MAPE / CER) and is exposed to the agent as a tool with read-only permissions.
 
+## v2 — Data Engineering (in progress, `engineer/`)
+```bash
+python -m engineer check sales.xlsx                    # data-quality checks, nothing is changed
+python -m engineer clean sales.xlsx --approve all      # apply the safe fixes; or --approve 1,3
+python -m engineer.evals.run --split dev --gate
+```
+Finds duplicates, mixed or ambiguous dates, text numbers (Arabic digits, currencies), label typos, personal data, formulas and
+more. Risky choices are left to a person, the original file is never changed, every change is logged.
+Design, threat model and results: [docs/v2-data-engineering.md](docs/v2-data-engineering.md).
+
 ## v1 — Analysis (`app/`, `agent/exports.py`, `agent/reports.py`, `agent/dashboard.py`)
 ```bash
 streamlit run app/streamlit_app.py      # http://127.0.0.1:8501 — Dashboard works with the DB only; Ask needs an LLM key

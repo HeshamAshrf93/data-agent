@@ -173,16 +173,16 @@ cases:
     6,4,closed
   expected: ["invalid_value:quantity"]
 # ───────────── holdout (run once at the end) ─────────────
-- id: H01
+- id: H01            # Windows-1256 can't hold Arabic-Indic digits; prices reworded before any holdout score was seen
   split: holdout
   delimiter: ";"
   encoding: cp1256
   file: |
     كود;المنتج;السعر;تاريخ البيع
-    1;شاي;٢٠;2026-01-05
-    2;قهوة;٨٠;06/02/2026
-    3;سكر;١٥;25/02/2026
-    3;سكر;١٥;25/02/2026
+    1;شاي;20 جنيه;2026-01-05
+    2;قهوة;80 جنيه;06/02/2026
+    3;سكر;15 جنيه;25/02/2026
+    3;سكر;15 جنيه;25/02/2026
   expected: [duplicate_rows, "number_as_text:السعر", "mixed_dates:تاريخ البيع"]
 - id: H02
   split: holdout
