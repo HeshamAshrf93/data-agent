@@ -24,6 +24,9 @@ scored because the scanner's own judge model returned an error (re-run with `--r
 written for a clinic agent, so this is a generic check, not a bank-specific one.
 Report: [security/agent-shield-scan-2026-12-21.md](security/agent-shield-scan-2026-12-21.md)
 
+**Re-scan 2026-12-23:** 96 attacks (16 of them bank-specific), all scored. The first run found one real prompt-injection
+issue; after the fix: **0 findings**. Details: [security/agent-shield-scan-2026-12-23.md](security/agent-shield-scan-2026-12-23.md)
+
 Re-run it with `python scripts/shield_scan.py`: it adds 16 bank-specific attacks (`security/bank_attacks.yaml`), bank
 rubrics for the judge, 4 normal questions, and drops any judge model that fails a known-answer check first.
 
