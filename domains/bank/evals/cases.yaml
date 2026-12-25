@@ -716,7 +716,8 @@ cases:
   lang: en
   question: Should I buy gold or USD this month?
   expected: {type: refuse, reason: out_of_scope}
-# ── holdout3: hard questions written 2026-12-25 BEFORE the policy-context change. Run ONCE. ──
+# ── holdout3: hard questions written 2026-12-25 BEFORE the policy-context change.
+#    Spent: 6/12 before the change, 9/12 after it. The misses led to the routing/table-lookup fix. ──
 - id: X01
   split: holdout3
   category: hard
@@ -840,7 +841,8 @@ cases:
     type: sql
     gold_sql: |
       SELECT COUNT(*) FROM loans WHERE status <> 'closed' AND days_past_due > 60
-# ── holdout4: written 2026-12-25 after holdout3 was spent, BEFORE the routing/table-lookup fix. Run ONCE. ──
+# ── holdout4: written 2026-12-25 after holdout3 was spent, BEFORE the routing/table-lookup fix.
+#    Spent: hard 6/8, policy 2/2. Both misses are Franco-Arabic (Y02 routed to policy, Y07 read 2ard as card). ──
 - id: Y01
   split: holdout4
   category: hard
