@@ -20,7 +20,9 @@ from agent import dashboard, exports, reports, security
 from agent.config import load_domain
 from agent.graph import Agent
 
-st.set_page_config(page_title="Data Agent", page_icon="📊", layout="wide")
+ASSETS = Path(__file__).resolve().parent / "assets"
+st.set_page_config(page_title="Data Agent", page_icon=str(ASSETS / "data-agent-icon.png"), layout="wide")
+st.logo(str(ASSETS / "data-agent-icon.png"), size="large")
 
 
 @st.cache_resource
@@ -71,7 +73,7 @@ def show_chart(result: dict, kind: str | None = None):
 
 # ── sidebar ───────────────────────────────────────────────────────────────────────────────
 d = get_agent().d
-st.sidebar.title("📊 Data Agent")
+st.sidebar.title("Data Agent")
 st.sidebar.caption(f"{d.display_name} · data as of {d.as_of_date}")
 @st.cache_resource
 def guards():
@@ -100,7 +102,7 @@ def login_gate() -> str:
     if st.session_state.get("user"):
         return st.session_state.user
     users = security.load_users()
-    st.title("📊 Data Agent")
+    st.title("Data Agent")
     if not users:
         st.error("No users configured. Set the APP_USERS secret (python scripts/hash_password.py).")
         st.stop()
@@ -122,7 +124,7 @@ def login_gate() -> str:
 
 def landing():
     """Short intro shown on the public demo so a visitor understands it in 10 seconds."""
-    st.title("📊 Data Agent")
+    st.title("Data Agent")
     st.markdown("#### Ask bank data in plain language: get the number, the table, the chart and the SQL in seconds.")
     st.caption("Arabic · Egyptian Franco · English  —  synthetic bank data, read-only, account/card numbers masked.")
     c = st.columns(4)
