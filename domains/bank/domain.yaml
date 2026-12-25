@@ -74,6 +74,7 @@ sql_rules:
   - "Overdue / past-due / outstanding loan questions exclude closed loans (status <> 'closed'). Questions about loan terms or products (interest rates, counts by product) include all loans unless the user asks for active ones."
   - "Ranking customers by their loans means by outstanding amount (largest first) unless the user names another measure."
   - "'Last N days' includes today: txn_at >= DATE '{as_of}' - N AND txn_at < DATE '{as_of}' + 1."
+  - "'This month' = first day of the current month through today (txn_at < DATE '{as_of}' + 1), never the last 30 days; 'last month' = the whole previous calendar month."
   - "'This quarter' = first day of the current quarter through today (txn_at < DATE '{as_of}' + 1); 'last quarter' = the whole previous quarter. 'This year' = Jan 1 through today."
   - "A comparison of two periods returns ONE row with one column per period (e.g. this_quarter, last_quarter)."
   - "Deposits = credit transactions (direction = 'credit') of type cash_deposit, salary or transfer_domestic, unless the user names a specific type (e.g. 'cash deposits' = cash_deposit only)."

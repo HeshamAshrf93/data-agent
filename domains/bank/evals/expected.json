@@ -970,5 +970,33 @@
     73
    ]
   ]
+ },
+ "F01": {
+  "columns": [
+   "name",
+   "total"
+  ],
+  "rows": [
+   [
+    "Jeddah Tahlia",
+    738555.94
+   ],
+   [
+    "Muscat Qurum",
+    705009.15
+   ],
+   [
+    "Riyadh Olaya",
+    604675.54
+   ],
+   [
+    "Kuwait City",
+    446575.76
+   ],
+   [
+    "Dubai Main",
+    406469.01
+   ]
+  ]
  }
 }

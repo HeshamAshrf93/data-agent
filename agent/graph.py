@@ -157,11 +157,16 @@ class Agent:
         res = s["result"]
         preview = [res["columns"]] + res["rows"][:30]
         data = "\n".join(" | ".join(map(str, r)) for r in preview)
-        sys = P.ANSWER_SYSTEM.format(lang_name=self._lang_name(s), max_rows=self.d.max_rows)
-        user = (f"Question: {s['question']}\nSQL: {s['sql']}\nRows returned: {res['row_count']}"
+        rule = P.TRUNCATED_RULE.format(max_rows=self.d.max_rows) if res["truncated"] else ""
+        sys = P.ANSWER_SYSTEM.format(lang_name=self._lang_name(s), truncated_rule=rule)
+        user = (f"<question>{s['question']}</question>\nSQL: {s['sql']}\nRows returned: {res['row_count']}"
                 f"{' (truncated)' if res['truncated'] else ''}\n<data>\n{data}\n</data>")
         text, usage = self.llm.text(sys, user, task="answer")
-        return {"answer": redact(text.strip()), "_span": usage}
+        text = text.strip()
+        grounded = P.mentions_data(text, res)
+        if not grounded:                    # dictated or invented text: show the data itself instead
+            text = P.plain_result(res, s.get("lang", "en"))
+        return {"answer": redact(text), "_span": {**usage, "grounded": grounded}}
 
     def give_up(self, s: State):
         return {"route": "sql", "reason": "sql_failed", "answer": self._msg({"ar": P.FAILED["ar"], "en": P.FAILED["en"]}, s),
