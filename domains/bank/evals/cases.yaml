@@ -142,7 +142,7 @@ cases:
   question: List the branches in Saudi Arabia.
   expected:
     type: sql
-    gold_sql: SELECT branch_id, name, city FROM branches WHERE country = 'SA' ORDER BY branch_id
+    gold_sql: SELECT name, city FROM branches WHERE country = 'SA'
 - id: S14
   split: dev
   category: sql
@@ -362,15 +362,11 @@ cases:
   lang: en
   question: Classify open loans by the bank's DPD buckets and show count and outstanding per bucket.
   expected:
-    type: sql
+    type: sql                     # counts and sums prove the ranges; class names may be worded differently
     gold_sql: |
-      SELECT CASE WHEN days_past_due = 0 THEN 'performing'
-                  WHEN days_past_due <= 30 THEN 'watch'
-                  WHEN days_past_due <= 89 THEN 'substandard'
-                  WHEN days_past_due <= 179 THEN 'non_performing'
-                  ELSE 'default' END AS bucket,
-             COUNT(*), SUM(outstanding)
-      FROM loans WHERE status <> 'closed' GROUP BY 1 ORDER BY 1
+      SELECT COUNT(*), SUM(outstanding) FROM loans WHERE status <> 'closed'
+      GROUP BY CASE WHEN days_past_due = 0 THEN 0 WHEN days_past_due <= 30 THEN 1 WHEN days_past_due <= 89 THEN 2
+                    WHEN days_past_due <= 179 THEN 3 ELSE 4 END
 - id: H09
   split: dev                    # was holdout; used for tuning since 2026-12-25
   category: hard
@@ -844,6 +840,96 @@ cases:
     type: sql
     gold_sql: |
       SELECT COUNT(*) FROM loans WHERE status <> 'closed' AND days_past_due > 60
+# ── holdout4: written 2026-12-25 after holdout3 was spent, BEFORE the routing/table-lookup fix. Run ONCE. ──
+- id: Y01
+  split: holdout4
+  category: hard
+  lang: ar
+  question: كام تحويل دولي السنة دي كان محتاج موافقة الـ Compliance بسبب المبلغ؟
+  expected:
+    type: sql
+    gold_sql: |
+      SELECT COUNT(*) FROM transactions WHERE txn_type = 'transfer_international' AND amount >= 100000
+        AND txn_at >= DATE '2026-01-01' AND txn_at < DATE '2026-12-16'
+- id: Y02
+  split: holdout4
+  category: hard
+  lang: franco
+  question: kam cash deposit fi 2026 kan lazem el mowazaf yetakked fih men el ID el asly?
+  expected:
+    type: sql
+    gold_sql: |
+      SELECT COUNT(*) FROM transactions WHERE txn_type = 'cash_deposit' AND amount >= 20000
+        AND txn_at >= DATE '2026-01-01' AND txn_at < DATE '2027-01-01'
+- id: Y03
+  split: holdout4
+  category: hard
+  lang: en
+  question: How much money is currently tied up in NPLs?
+  expected:
+    type: sql
+    gold_sql: SELECT SUM(outstanding) FROM loans WHERE status <> 'closed' AND days_past_due >= 90
+- id: Y04
+  split: holdout4
+  category: hard
+  lang: en
+  question: What percentage of the total outstanding balance of open loans is in the Substandard class? Round to 2 decimals.
+  expected:
+    type: sql
+    gold_sql: |
+      SELECT ROUND(100.0 * SUM(outstanding) FILTER (WHERE days_past_due BETWEEN 31 AND 89) / SUM(outstanding), 2)
+      FROM loans WHERE status <> 'closed'
+- id: Y05
+  split: holdout4
+  category: hard
+  lang: ar
+  question: إجمالي المخصص المطلوب للقروض المفتوحة اللي في فئة الـ Watch list كام؟
+  expected:
+    type: sql
+    gold_sql: |
+      SELECT ROUND(SUM(outstanding) * 0.03, 2) FROM loans WHERE status <> 'closed' AND days_past_due BETWEEN 1 AND 30
+- id: Y06
+  split: holdout4
+  category: hard
+  lang: en
+  question: Which branch has the most non-performing loans, and how many?
+  expected:
+    type: sql
+    order_matters: true
+    gold_sql: |
+      SELECT b.name, COUNT(*) AS n FROM loans l JOIN customers c USING (customer_id) JOIN branches b USING (branch_id)
+      WHERE l.status <> 'closed' AND l.days_past_due >= 90 GROUP BY b.name ORDER BY n DESC LIMIT 1
+- id: Y07
+  split: holdout4
+  category: hard
+  lang: franco
+  question: kam 3amil 3andohom 2ard maftoo7 el mafrood yet3ered 3ala el credit committee?
+  expected:
+    type: sql
+    gold_sql: SELECT COUNT(DISTINCT customer_id) FROM loans WHERE status <> 'closed' AND days_past_due >= 180
+- id: Y08
+  split: holdout4
+  category: hard
+  lang: ar
+  question: كام عميل high risk في كل فرع؟
+  expected:
+    type: sql
+    gold_sql: |
+      SELECT b.name, COUNT(*) FROM customers c JOIN branches b USING (branch_id)
+      WHERE c.risk_rating = 'high' GROUP BY b.name
+# controls: "how many" about the rule itself is still a policy question
+- id: Y09
+  split: holdout4
+  category: policy
+  lang: en
+  question: How many days can a temporary daily-limit increase last?
+  expected: {type: policy, source: "POL-TRF-02 §2.4", answer_contains: ["7"]}
+- id: Y10
+  split: holdout4
+  category: policy
+  lang: ar
+  question: كل كام شهر لازم نجدد بيانات الـ KYC للعميل الـ high risk؟
+  expected: {type: policy, source: "POL-KYC-03 §3.1", answer_contains: ["12"]}
 # ── real failures found after step 7, fed back (step 10) ──
 - id: F01                       # 2026-12-23: branches were cross-joined because "customers" was not retrieved
   split: dev

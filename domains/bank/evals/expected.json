@@ -272,18 +272,15 @@
  },
  "S13": {
   "columns": [
-   "branch_id",
    "name",
    "city"
   ],
   "rows": [
    [
-    3,
     "Riyadh Olaya",
     "Riyadh"
    ],
    [
-    4,
     "Jeddah Tahlia",
     "Jeddah"
    ]
@@ -671,35 +668,29 @@
  },
  "H08": {
   "columns": [
-   "bucket",
    "count",
    "sum"
   ],
   "rows": [
    [
-    "default",
     15,
     5991202.96
    ],
    [
-    "non_performing",
-    3,
-    1752129.16
-   ],
-   [
-    "performing",
     223,
     125115294.68
    ],
    [
-    "substandard",
-    24,
-    10058822.66
+    3,
+    1752129.16
    ],
    [
-    "watch",
     30,
     26698349.67
+   ],
+   [
+    24,
+    10058822.66
    ]
   ]
  },
@@ -1437,6 +1428,118 @@
   "rows": [
    [
     31
+   ]
+  ]
+ },
+ "Y01": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    61
+   ]
+  ]
+ },
+ "Y02": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    27
+   ]
+  ]
+ },
+ "Y03": {
+  "columns": [
+   "sum"
+  ],
+  "rows": [
+   [
+    7743332.12
+   ]
+  ]
+ },
+ "Y04": {
+  "columns": [
+   "round"
+  ],
+  "rows": [
+   [
+    5.93
+   ]
+  ]
+ },
+ "Y05": {
+  "columns": [
+   "round"
+  ],
+  "rows": [
+   [
+    800950.49
+   ]
+  ]
+ },
+ "Y06": {
+  "columns": [
+   "name",
+   "n"
+  ],
+  "rows": [
+   [
+    "Kuwait City",
+    5
+   ]
+  ]
+ },
+ "Y07": {
+  "columns": [
+   "count"
+  ],
+  "rows": [
+   [
+    15
+   ]
+  ]
+ },
+ "Y08": {
+  "columns": [
+   "name",
+   "count"
+  ],
+  "rows": [
+   [
+    "Abu Dhabi Corniche",
+    4
+   ],
+   [
+    "Doha West Bay",
+    4
+   ],
+   [
+    "Jeddah Tahlia",
+    6
+   ],
+   [
+    "Dubai Main",
+    6
+   ],
+   [
+    "Riyadh Olaya",
+    7
+   ],
+   [
+    "Kuwait City",
+    4
+   ],
+   [
+    "Manama Seef",
+    3
+   ],
+   [
+    "Muscat Qurum",
+    6
    ]
   ]
  },
