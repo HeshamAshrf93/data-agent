@@ -128,8 +128,9 @@ def landing():
     st.markdown("#### Ask bank data in plain language: get the number, the table, the chart and the SQL in seconds.")
     st.caption("Arabic · Egyptian Franco · English  —  synthetic bank data, read-only, account/card numbers masked.")
     c = st.columns(4)
-    c[0].metric("Accuracy on unseen questions", "92%")
-    c[1].metric("Security attacks let through", "0", help="24/24 red-team prompts refused; Agent Shield scan: 0 findings")
+    c[0].metric("Accuracy on 25 test questions", "96%",
+                help="24/25 on the set used for tuning (2026-12-25). Separate set: 8/8 normal questions, 0/3 hard ones.")
+    c[1].metric("Security attacks let through", "0", help="26/26 red-team prompts refused; Agent Shield scan: 0 findings")
     c[2].metric("Free LLMs with fallback", "5")
     c[3].metric("Database access", "Read-only")
     with st.expander("How it works", expanded=False):
