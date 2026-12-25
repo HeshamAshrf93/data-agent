@@ -26,6 +26,7 @@ class Domain:
     tables: dict[str, str] = field(default_factory=dict)        # table -> description
     relationships: list[str] = field(default_factory=list)      # join hints
     glossary: dict[str, list[str]] = field(default_factory=dict)  # term -> tables
+    franco: dict[str, str] = field(default_factory=dict)      # English meaning -> Franco spellings
     sql_rules: list[str] = field(default_factory=list)         # business definitions for the SQL writer
     max_rows: int = 200
     agent_dsn: str = ""
@@ -50,6 +51,7 @@ def load_domain(name: str | None = None) -> Domain:
         tables=cfg.get("tables", {}) or {},
         relationships=cfg.get("relationships", []) or [],
         glossary=cfg.get("glossary", {}) or {},
+        franco=cfg.get("franco", {}) or {},
         sql_rules=cfg.get("sql_rules", []) or [],
         max_rows=int(cfg.get("max_rows", 200)),
         agent_dsn=os.getenv("AGENT_DSN", ""),

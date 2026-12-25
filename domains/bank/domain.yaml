@@ -68,6 +68,36 @@ glossary:
   ta7welat: [transactions, accounts]
   eda3: [transactions, accounts]
 
+# Franco-Arabic spellings of the bank's words (general words are in agent/franco.py). Doubled vowels are handled in code.
+franco:
+  loan (not card): 2ard 2ared ard qard 2rd
+  loans (not cards): 2orood orood qorood koroud 2roud
+  card: kart karta kaart
+  cards: kroot koroot
+  customer: 3amil 3ameel zeboon
+  customers: 3omala 3omala2 zabayen
+  account: 7esab hesab 7sab
+  accounts: 7esabat hesabat
+  two accounts: 7esabein 7esaben
+  branch: far3
+  branches: foroo3 fro3
+  cash deposit or deposit: eda3 ida3
+  withdrawal: sa7b
+  transfer: ta7wil ta7wila
+  transfers: ta7weelat ta7welat
+  international: dawly dawleya dawli
+  balance: raseed rasid
+  balances: arseda
+  open (not closed): maftoo7 maftoo7a
+  active: shaghal shaghala shaghaleen
+  dormant: khamel khamla
+  overdue / past due: met2akhar mot2akher met2akhara mt2akhar
+  outstanding (still owed): metba2y motaba2y
+  interest rate: fayda
+  approval: mowaf2a mowaf2et
+  provision: mokhasas
+  car (product auto): sayara 3arabeya
+
 # Business definitions the SQL writer must follow (domain knowledge, not code).
 sql_rules:
   - "Exclude closed accounts (status <> 'closed') ONLY when summing or averaging balances (money held). Counting customers, accounts or cards includes every status unless the user says active/open."
