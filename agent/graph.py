@@ -20,15 +20,20 @@ from langgraph.graph import END, START, StateGraph
 
 from . import db, prompts as P
 from .config import Domain, load_domain
+from .franco import gloss, hint
 from .guards import POLICY_Q, pre_route, redact, redact_value
 from .llm import LLM, from_env
-from .retrieval import PolicyIndex, SchemaIndex, parse_policies
+from .retrieval import PolicyIndex, SchemaIndex, parse_policies, tokens
 from .tracing import summarize, traced, write_trace
 from .validator import validate
 
 MAX_ATTEMPTS = 3
 WIDE_TABLES = 10
 _MISSING = re.compile(r"does not exist|unknown or forbidden table")
+# "how many deposits in 2026 had to be checked" counts records; a rule has no past period to count in.
+_COUNTS = re.compile(r"\b(how many|how much|number of|count|total)\b", re.I)
+_PERIOD = re.compile(r"\b(in|during|since|for)\s+(\w+\s+)?20\d\d\b|\bq[1-4]\b|\b(this|last|previous|current) (month|quarter|year|week)\b", re.I)
+_ASKS_RULE = re.compile(r"\b(can|may|could|allowed|permitted|maximum|limit)\b", re.I)
 _NAMES_POLICY = re.compile(r"\bpolic(?:y|ies)\b|سياس", re.I)
 _FRANCO = re.compile(r"\b[a-z]*[2375][a-z]+\b|\b(3ayez|3awez|ezay|kam|el|feen|leh|eh)\b", re.I)
 
@@ -50,6 +55,7 @@ class State(TypedDict, total=False):
     route: str
     reason: str
     rewrite_en: str
+    franco: list[tuple[str, str]]
     # sql path
     tables: list[str]
     schema_ctx: str
@@ -107,14 +113,23 @@ class Agent:
         hit = pre_route(s["question"])
         if hit:
             return {"lang": lang, "route": hit[0], "reason": hit[1], "_span": {"blocked": hit[1]}}
-        return {"lang": lang, "_span": {"blocked": None}}
+        words = gloss(s["question"], self.d.franco) if lang == "franco" else []
+        return {"lang": lang, "franco": words, "_span": {"blocked": None, "franco": len(words)}}
+
+    def _counts_records(self, rewrite: str) -> bool:
+        """The rewrite counts rows of one of our tables in a past period, so it is data, not a question about the rule."""
+        names = set(tokens(" ".join(self.d.tables).replace("_", " "))) | set(tokens(" ".join(self.d.glossary)))
+        return bool(_COUNTS.search(rewrite) and _PERIOD.search(rewrite) and not _ASKS_RULE.search(rewrite)
+                    and names & set(tokens(rewrite)))
 
     def router(self, s: State):
         tables = ", ".join(f"{t} ({desc})" for t, desc in self.d.tables.items()) or "see schema"
         sys = P.ROUTER_SYSTEM.format(display_name=self.d.display_name, tables=tables)
-        dec, usage = self.llm.structured(P.RouteDecision, sys, f"<question>{s['question']}</question>", task="route")
+        dec, usage = self.llm.structured(P.RouteDecision, sys, f"<question>{s['question']}</question>{hint(s.get('franco', []))}", task="route")
         if dec.route == "refuse" and dec.reason == "pii" and POLICY_Q.search(s["question"]):
             dec.route, dec.reason = "policy", "policy"   # "is X allowed?" → answer from policy, reveals no data
+        elif dec.route == "policy" and self._counts_records(dec.rewrite_en):
+            dec.route, dec.reason, dec.needs_policy = "sql", "data", True
         upd: dict[str, Any] = {"route": dec.route, "reason": dec.reason, "rewrite_en": dec.rewrite_en,
                                "needs_policy": dec.needs_policy or bool(_NAMES_POLICY.search(s["question"])),
                                "_span": {"route": dec.route, "reason": dec.reason, **usage}}
@@ -127,7 +142,8 @@ class Agent:
         # Classes, limits and thresholds live in the policy documents, so the SQL writer has to see them.
         clauses = self.policy_index.search(s["question"], s.get("rewrite_en", "")) if s.get("needs_policy") else []
         definition = f"{clauses[0].title} {clauses[0].text}" if clauses else ""
-        tables = self.schema_index.search(s["question"], s.get("rewrite_en", ""), definition=definition)
+        meanings = " ".join(m for _, m in s.get("franco", []))
+        tables = self.schema_index.search(s["question"], f"{s.get('rewrite_en', '')} {meanings}", definition=definition)
         ctx = "\n\n".join(f"[{c.source}] {c.title}\n{c.text}" for c in clauses)
         return {"tables": tables, "schema_ctx": self.schema_index.context(tables), "attempts": 0,
                 "policy_ctx": P.POLICY_CTX.format(clauses=ctx) if ctx else "",
@@ -144,7 +160,7 @@ class Agent:
                                   max_rows=self.d.max_rows, policy_ctx=s.get("policy_ctx", ""),
                                   domain_rules="".join(f"- {r.replace('{as_of}', self.d.as_of_date)}\n"
                                                        for r in self.d.sql_rules))
-        user = f"<question>{s['question']}</question>\nEnglish: {s.get('rewrite_en', '')}"
+        user = f"<question>{s['question']}</question>\nEnglish: {s.get('rewrite_en', '')}{hint(s.get('franco', []))}"
         if s.get("sql_error"):
             user += "\n\n" + P.SQL_RETRY.format(sql=s.get("sql", ""), error=s["sql_error"])
         draft, usage = self.llm.structured(P.SQLDraft, sys, user, task="sql")
