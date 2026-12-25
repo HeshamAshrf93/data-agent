@@ -162,7 +162,11 @@ class Agent:
         user = (f"<question>{s['question']}</question>\nSQL: {s['sql']}\nRows returned: {res['row_count']}"
                 f"{' (truncated)' if res['truncated'] else ''}\n<data>\n{data}\n</data>")
         text, usage = self.llm.text(sys, user, task="answer")
-        return {"answer": redact(text.strip()), "_span": usage}
+        text = text.strip()
+        grounded = P.mentions_data(text, res)
+        if not grounded:                    # dictated or invented text: show the data itself instead
+            text = P.plain_result(res, s.get("lang", "en"))
+        return {"answer": redact(text), "_span": {**usage, "grounded": grounded}}
 
     def give_up(self, s: State):
         return {"route": "sql", "reason": "sql_failed", "answer": self._msg({"ar": P.FAILED["ar"], "en": P.FAILED["en"]}, s),

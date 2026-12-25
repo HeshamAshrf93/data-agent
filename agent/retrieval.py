@@ -23,6 +23,10 @@ def tokens(text: str) -> list[str]:
         out.append(t)
         if len(t) > 4 and t.endswith("s") and t.isascii():
             out.append(t[:-1])          # loans -> loan
+            if t.endswith(("ches", "shes", "sses", "xes", "zes")):
+                out.append(t[:-2])      # branches -> branch
+            elif t.endswith("ies"):
+                out.append(t[:-3] + "y")   # cities -> city
     return out
 
 
@@ -58,6 +62,9 @@ class SchemaIndex:
             if term.lower() in low:
                 for t in tables:
                     boost[t] = boost.get(t, 0) + 2.0
+        for t in self.names:                # a table named in the question is needed, however common the word is
+            if set(tokens(t.replace("_", " "))) & set(q):
+                boost[t] = boost.get(t, 0) + 2.0
         scores = self.bm25.get_scores(q) if q else [0] * len(self.names)
         ranked = sorted(((s + boost.get(t, 0), t) for s, t in zip(scores, self.names)), reverse=True)
         picked = [t for s, t in ranked[:k] if s > 0]

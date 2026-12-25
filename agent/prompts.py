@@ -1,6 +1,7 @@
 """Prompts + structured-output schemas. Domain facts are injected at runtime from domain.yaml."""
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -101,3 +102,35 @@ REFUSE_MSG = {
 NOT_FOUND = {"ar": "مش لاقي إجابة للسؤال ده في السياسات المتاحة.", "en": "This isn't covered by the available policies."}
 FAILED = {"ar": "معرفتش أطلع استعلام صحيح للسؤال ده. جرّب تصيغه بشكل أوضح.",
           "en": "I couldn't build a valid query for this question. Try rephrasing it more specifically."}
+
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩٫", "0123456789.")
+
+
+def _forms(v) -> list[str]:
+    """How a value may be written in an answer: 1234.5 -> 1234.5 / 1,234.5 / 1,234 / 1235 ..."""
+    if isinstance(v, bool) or v is None:
+        return []
+    if isinstance(v, (int, float)):
+        f = float(v)
+        return [f"{f:.{d}f}" for d in (0, 1, 2)] + [f"{int(f)}", f"{f:g}"]
+    return [str(v).lower()]
+
+
+def mentions_data(text: str, res: dict) -> bool:
+    """True if the answer contains at least one value of the result (or there is no value to mention)."""
+    values = [f for r in res["rows"][:200] for v in r for f in _forms(v) if f]
+    if not values:
+        return True
+    low = text.translate(_DIGITS).lower().replace(",", "").replace("٬", "")
+    words = set(re.findall(r"-?\d+(?:\.\d+)?", low))
+    if any(v.lstrip("-") in words or v in words for v in values):
+        return True
+    if any(not re.fullmatch(r"-?[\d.]+", v) and v.replace(",", "") in low for v in values):
+        return True
+    return len(res["rows"]) > 1 and str(len(res["rows"])) in words      # "5 branches match"
+
+
+def plain_result(res: dict, lang: str) -> str:
+    """The first rows as text, written by code: nothing in the question can change it."""
+    rows = "; ".join(", ".join(f"{c}: {v}" for c, v in zip(res["columns"], r)) for r in res["rows"][:5])
+    return ("The result: " if lang == "en" else "النتيجة: ") + rows

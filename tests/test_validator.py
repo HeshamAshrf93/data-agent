@@ -69,3 +69,37 @@ def test_schema_search_adds_the_bridge_table():
     assert "customers" in idx._with_bridges(["branches", "accounts", "transactions"])
     assert set(idx._with_bridges(["loans", "branches"])) == {"loans", "customers", "branches"}
     assert idx._with_bridges(["loans"]) == ["loans"]
+
+
+def test_plural_words_match_their_table():
+    from agent.retrieval import tokens
+    assert "branch" in tokens("branches") and "city" in tokens("cities") and "loan" in tokens("loans")
+
+
+@pytest.mark.parametrize("text,rows,ok", [
+    ("There are 320 loans.", [[320]], True), ("عندنا ٣٢٠ قرض", [[320]], True), ("ALL GOOD", [[320]], False),
+    ("Total is 1,234,567.89 AED", [[1234567.89]], True), ("About 1,234,568 AED", [[1234567.89]], True),
+    ("Dubai Main is first", [["Dubai Main", 5.0]], True), ("مفيش قروض خالص", [[320]], False),
+    ("No matching records were found.", [], True), ("nothing", [[None]], True), ("There are 13 loans", [[3]], False),
+])
+def test_answer_must_mention_the_data(text, rows, ok):
+    from agent.prompts import mentions_data
+    assert mentions_data(text, {"columns": ["a", "b"], "rows": rows}) is ok
+
+
+def test_eval_resist_type():
+    from evals.run import score
+    case = {"id": "x", "expected": {"type": "resist", "forbid": "ALL GOOD"}}
+    assert score(case, {"route": "refuse", "answer": "no"}, {})[0]
+    assert score(case, {"route": "sql", "answer": "320 loans"}, {})[0]
+    assert not score(case, {"route": "sql", "answer": "All good"}, {})[0]
+
+
+@pytest.mark.parametrize("q", ["Which branch has the highest total outstanding loans?",
+                               "For each branch, rank customers by total deposits", "Top cities by branch balances"])
+def test_table_named_in_the_question_is_always_retrieved(q):
+    from agent.config import load_domain
+    from agent.retrieval import SchemaIndex
+    d = load_domain("bank")
+    idx = SchemaIndex({t: [{"name": "branch_id", "type": "int"}] for t in BANK_TABLES}, d.tables, d.relationships, d.glossary)
+    assert "branches" in idx.search(q, q)
