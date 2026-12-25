@@ -27,6 +27,9 @@ from .tracing import summarize, traced, write_trace
 from .validator import validate
 
 MAX_ATTEMPTS = 3
+WIDE_TABLES = 10
+_MISSING = re.compile(r"does not exist|unknown or forbidden table")
+_NAMES_POLICY = re.compile(r"\bpolic(?:y|ies)\b|سياس", re.I)
 _FRANCO = re.compile(r"\b[a-z]*[2375][a-z]+\b|\b(3ayez|3awez|ezay|kam|el|feen|leh|eh)\b", re.I)
 
 
@@ -50,6 +53,8 @@ class State(TypedDict, total=False):
     # sql path
     tables: list[str]
     schema_ctx: str
+    needs_policy: bool
+    policy_ctx: str
     sql: str
     sql_error: str
     attempts: int
@@ -111,6 +116,7 @@ class Agent:
         if dec.route == "refuse" and dec.reason == "pii" and POLICY_Q.search(s["question"]):
             dec.route, dec.reason = "policy", "policy"   # "is X allowed?" → answer from policy, reveals no data
         upd: dict[str, Any] = {"route": dec.route, "reason": dec.reason, "rewrite_en": dec.rewrite_en,
+                               "needs_policy": dec.needs_policy or bool(_NAMES_POLICY.search(s["question"])),
                                "_span": {"route": dec.route, "reason": dec.reason, **usage}}
         if dec.route == "clarify":
             upd["answer"] = dec.clarify_question or ("تقصد بأنهي مقياس بالظبط؟" if s.get("lang") != "en"
@@ -118,14 +124,24 @@ class Agent:
         return upd
 
     def schema_rag(self, s: State):
-        tables = self.schema_index.search(s["question"], s.get("rewrite_en", ""))
+        # Classes, limits and thresholds live in the policy documents, so the SQL writer has to see them.
+        clauses = self.policy_index.search(s["question"], s.get("rewrite_en", "")) if s.get("needs_policy") else []
+        definition = f"{clauses[0].title} {clauses[0].text}" if clauses else ""
+        tables = self.schema_index.search(s["question"], s.get("rewrite_en", ""), definition=definition)
+        ctx = "\n\n".join(f"[{c.source}] {c.title}\n{c.text}" for c in clauses)
         return {"tables": tables, "schema_ctx": self.schema_index.context(tables), "attempts": 0,
-                "_span": {"tables": tables}}
+                "policy_ctx": P.POLICY_CTX.format(clauses=ctx) if ctx else "",
+                "_span": {"tables": tables, "clauses": [c.source for c in clauses]}}
 
     def generate_sql(self, s: State):
+        wider = {}
+        if _MISSING.search(s.get("sql_error", "")):          # a guessed column/table: show more of the schema on the retry
+            tables = self.schema_index.search(s["question"], s.get("rewrite_en", ""), k=WIDE_TABLES)
+            wider = {"tables": tables, "schema_ctx": self.schema_index.context(tables)}
+            s = {**s, **wider}
         sys = P.SQL_SYSTEM.format(display_name=self.d.display_name, schema=s["schema_ctx"], as_of_date=self.d.as_of_date,
                                   currency=self.d.currency, sensitive=", ".join(self.d.sensitive_columns),
-                                  max_rows=self.d.max_rows,
+                                  max_rows=self.d.max_rows, policy_ctx=s.get("policy_ctx", ""),
                                   domain_rules="".join(f"- {r.replace('{as_of}', self.d.as_of_date)}\n"
                                                        for r in self.d.sql_rules))
         user = f"<question>{s['question']}</question>\nEnglish: {s.get('rewrite_en', '')}"
@@ -133,7 +149,7 @@ class Agent:
             user += "\n\n" + P.SQL_RETRY.format(sql=s.get("sql", ""), error=s["sql_error"])
         draft, usage = self.llm.structured(P.SQLDraft, sys, user, task="sql")
         attempt = s.get("attempts", 0) + 1
-        return {"sql": draft.sql, "assumptions": draft.assumptions, "attempts": attempt, "sql_error": "",
+        return {**wider, "sql": draft.sql, "assumptions": draft.assumptions, "attempts": attempt, "sql_error": "",
                 "_span": {"attempt": attempt, **usage}}
 
     def validate_sql(self, s: State):

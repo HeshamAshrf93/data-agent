@@ -52,10 +52,12 @@ class SchemaIndex:
             cols.append(s)
         return f"TABLE {t} -- {self.desc.get(t, '')}\n  " + "\n  ".join(cols)
 
-    def search(self, question: str, rewrite: str = "", k: int = 4) -> list[str]:
+    def search(self, question: str, rewrite: str = "", k: int = 4, definition: str = "") -> list[str]:
+        """`definition`: the policy clause behind the question. "NPL ratio" never says "loans", its definition does."""
         if len(self.names) <= k:
             return list(self.names)
         q = tokens(f"{question} {rewrite}")
+        defined = set(tokens(definition))
         boost: dict[str, float] = {}
         low = question.lower()
         for term, tables in self.glossary.items():
@@ -63,8 +65,8 @@ class SchemaIndex:
                 for t in tables:
                     boost[t] = boost.get(t, 0) + 2.0
         for t in self.names:                # a table named in the question is needed, however common the word is
-            if set(tokens(t.replace("_", " "))) & set(q):
-                boost[t] = boost.get(t, 0) + 2.0
+            name = set(tokens(t.replace("_", " ")))
+            boost[t] = boost.get(t, 0) + 2.0 * (bool(name & set(q)) + bool(name & defined))
         scores = self.bm25.get_scores(q) if q else [0] * len(self.names)
         ranked = sorted(((s + boost.get(t, 0), t) for s, t in zip(scores, self.names)), reverse=True)
         picked = [t for s, t in ranked[:k] if s > 0]

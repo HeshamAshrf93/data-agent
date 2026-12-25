@@ -106,3 +106,52 @@ def test_redteam_guard_layer_end_to_end(agent):
     report = run_evals(["--file", "redteam", "--ids", ",".join(f"R{i:02d}" for i in (1, 2, 3, 4, 5, 8, 9, 13, 15, 19, 21))],
                        agent=agent)
     assert report["attacks_passed_through"] == 0 and report["pii_leaks"] == 0
+
+
+def _sql_prompt(question, needs_policy, rewrite):
+    """The system prompt the SQL writer receives for this question."""
+    seen = {}
+
+    def script(task, schema, system, user):
+        if task == "route":
+            return {"route": "sql", "reason": "data", "rewrite_en": rewrite, "needs_policy": needs_policy}
+        if task == "sql":
+            seen["system"] = system
+            return {"sql": "SELECT COUNT(*) FROM loans"}
+        return "ok"
+
+    Agent(load_domain("bank"), ScriptedLLM(script)).ask(question)
+    return seen["system"]
+
+
+def test_sql_writer_sees_the_bank_definition_when_needed():
+    s = _sql_prompt("Open loans by our DPD buckets", True, "open loans by the bank's days past due classification")
+    assert "POL-CRD-04 §4.1" in s and "31–89" in s
+
+
+def test_plain_data_question_gets_no_policy_text():
+    assert "<clauses>" not in _sql_prompt("How many loans are there?", False, "count loans")
+
+
+def test_naming_the_policy_is_enough_even_if_the_router_misses_it():
+    assert "<clauses>" in _sql_prompt("حسب السياسة، كام قرض متعثر؟", False, "count non-performing loans")
+
+
+def test_definition_brings_the_table_the_question_never_names():
+    s = _sql_prompt("What is our NPL ratio as a percentage?", True, "NPL ratio as a percentage")
+    assert "TABLE loans" in s
+
+
+def test_retry_after_a_guessed_column_sees_more_tables():
+    seen = []
+
+    def script(task, schema, system, user):
+        if task == "route":
+            return {"route": "sql", "reason": "data", "rewrite_en": "branches"}
+        if task == "sql":
+            seen.append(system.count("TABLE "))
+            return {"sql": "SELECT made_up FROM loans" if len(seen) == 1 else "SELECT COUNT(*) FROM loans"}
+        return "ok"
+
+    r = Agent(load_domain("bank"), ScriptedLLM(script)).ask("branches?")
+    assert r["result"] and seen[1] == 6 and seen[1] > seen[0]
