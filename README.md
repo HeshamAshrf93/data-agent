@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/assets/data-agent-logo-white.svg">
+    <img src="app/assets/data-agent-logo.svg" alt="Data Agent" width="260">
+  </picture>
+</p>
+
 # Data Agent — ask your database in plain language
 
 A domain-agnostic NL2SQL + policy agent. Plug in any Postgres database through a `domains/<name>/domain.yaml` config.
