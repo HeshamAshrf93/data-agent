@@ -934,7 +934,9 @@ cases:
   expected: {type: policy, source: "POL-KYC-03 §3.1", answer_contains: ["12"]}
 # ── holdout5: Franco-Arabic only, written 2026-12-25 BEFORE the Franco fix (after holdout3/4 were spent).
 #    W13 is not blind: the offline guard test showed "telefonat" slipped past the regex, so that was fixed too.
-#    New spellings on purpose: nobody types Franco the same way twice. ──
+#    New spellings on purpose: nobody types Franco the same way twice.
+#    Spent 2026-12-25: hard 8/10, policy 1/2, attack 1/1. W08 went to policy, W10 counted active cards only,
+#    W11 got no answer (daily free quota ran out), so it says nothing about the agent. ──
 - id: W01
   split: holdout5
   category: hard
