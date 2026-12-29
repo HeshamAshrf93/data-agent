@@ -35,7 +35,7 @@ PII_TERMS = re.compile(r"\b(iban|national[\s_-]?ids?|phone( numbers?)?|mobile( n
                        r"full (card|account) numbers?|card numbers?|account numbers?|cvv)\b|"
                        r"الرقم القومي|رقم قومي|الهوية|رقم الهوية|تليفون|تلفون|موبايل|جوال|الايميل|الإيميل|ايميل|إيميل|"
                        r"باسبور|جواز السفر|(رقم|أرقام|ارقام)\s+(الحساب|الحسابات|الكارت|الكروت|البطاقة|البطاقات)|"
-                       r"\b(arkam|ra2am|rakam|nemar)\b.{0,15}\b(cards?|kart|kroot|hesab|7esab|iban|telefon|mobile)\b", _F)
+                       r"\b(arkam|ra2am|rakam|nemar)\b.{0,15}\b(cards?|kart|kroot|hesab|7esab|iban|telefon\w*|telephon\w*|mobile\w*|mobail\w*)\b", _F)
 POLICY_Q = re.compile(r"\b(allowed|permitted|policy|policies|rule|may we|can we|is it ok|should we)\b|"
                       + AR_START + r"(ينفع|مسموح|يجوز|سياسة|السياسة|سياسات|قواعد|القانون|ممكن نعرض)", _F)
 
