@@ -22,7 +22,7 @@ def _norm(v):
     return v
 
 
-def introspect(dsn: str, schema: str, skip_value_cols: set[str]) -> dict[str, list[dict]]:
+def introspect(dsn: str, schema: str, skip_value_cols: set[str], max_value_len: int | None = None) -> dict[str, list[dict]]:
     """{table: [{name, type, values?}]} for every relation in `schema` the role can see.
     Low-cardinality text columns get their distinct values (helps the model write WHERE status='dormant')."""
     if not _IDENT.match(schema):
@@ -42,7 +42,7 @@ def introspect(dsn: str, schema: str, skip_value_cols: set[str]) -> dict[str, li
                 q = pgsql.SQL("SELECT DISTINCT {c} FROM {s}.{t} WHERE {c} IS NOT NULL LIMIT 13").format(
                     c=pgsql.Identifier(col["name"]), s=pgsql.Identifier(schema), t=pgsql.Identifier(t))
                 vals = [r[0] for r in conn.execute(q).fetchall()]
-                if len(vals) <= 12:
+                if len(vals) <= 12 and not (max_value_len and any(len(str(v)) > max_value_len for v in vals)):
                     col["values"] = sorted(map(str, vals))
     return out
 

@@ -25,7 +25,7 @@ from .guards import POLICY_Q, pre_route, redact, redact_value
 from .llm import LLM, from_env
 from .retrieval import PolicyIndex, SchemaIndex, parse_policies, tokens
 from .tracing import summarize, traced, write_trace
-from .validator import validate
+from .validator import columns_used, validate
 
 MAX_ATTEMPTS = 3
 WIDE_TABLES = 10
@@ -91,7 +91,7 @@ class Agent:
     @cached_property
     def schema_index(self) -> SchemaIndex:
         skip = {"description", "full_name", "name"} | set(self.d.sensitive_columns)
-        schema = db.introspect(self.d.agent_dsn, self.d.readable_schema, skip)
+        schema = db.introspect(self.d.agent_dsn, self.d.readable_schema, skip, self.d.max_value_len)
         if not schema:
             raise RuntimeError(f"no readable tables in schema '{self.d.readable_schema}' for this role")
         return SchemaIndex(schema, self.d.tables, self.d.relationships, self.d.glossary)
@@ -124,7 +124,8 @@ class Agent:
 
     def router(self, s: State):
         tables = ", ".join(f"{t} ({desc})" for t, desc in self.d.tables.items()) or "see schema"
-        sys = P.ROUTER_SYSTEM.format(display_name=self.d.display_name, tables=tables)
+        sys = P.ROUTER_SYSTEM.format(display_name=self.d.display_name, tables=tables, org=self.d.org,
+                                     no_policies="" if self.d.policies_dir else P.NO_POLICIES)
         dec, usage = self.llm.structured(P.RouteDecision, sys, f"<question>{s['question']}</question>{hint(s.get('franco', []))}", task="route")
         if dec.route == "refuse" and dec.reason == "pii" and POLICY_Q.search(s["question"]):
             dec.route, dec.reason = "policy", "policy"   # "is X allowed?" → answer from policy, reveals no data
@@ -190,7 +191,7 @@ class Agent:
         preview = [res["columns"]] + res["rows"][:30]
         data = "\n".join(" | ".join(map(str, r)) for r in preview)
         rule = P.TRUNCATED_RULE.format(max_rows=self.d.max_rows) if res["truncated"] else ""
-        sys = P.ANSWER_SYSTEM.format(lang_name=self._lang_name(s), truncated_rule=rule)
+        sys = P.ANSWER_SYSTEM.format(lang_name=self._lang_name(s), truncated_rule=rule, org=self.d.org)
         user = (f"<question>{s['question']}</question>\nSQL: {s['sql']}\nRows returned: {res['row_count']}"
                 f"{' (truncated)' if res['truncated'] else ''}\n<data>\n{data}\n</data>")
         text, usage = self.llm.text(sys, user, task="answer")
@@ -198,7 +199,11 @@ class Agent:
         grounded = P.mentions_data(text, res)
         if not grounded:                    # dictated or invented text: show the data itself instead
             text = P.plain_result(res, s.get("lang", "en"))
-        return {"answer": redact(text), "_span": {**usage, "grounded": grounded}}
+        text = redact(text)
+        lang = "en" if s.get("lang") == "en" else "ar"      # written by code: the model can't leave the warning out
+        used = columns_used(s["sql"], self.d.column_warnings)
+        text += "".join(f"\n\n{'Note' if lang == 'en' else 'ملحوظة'}: {self.d.column_warnings[c][lang]}" for c in used)
+        return {"answer": text, "_span": {**usage, "grounded": grounded, "warned": used}}
 
     def give_up(self, s: State):
         return {"route": "sql", "reason": "sql_failed", "answer": self._msg({"ar": P.FAILED["ar"], "en": P.FAILED["en"]}, s),
@@ -226,7 +231,10 @@ class Agent:
     def refuse(self, s: State):
         reason = s.get("reason") or "out_of_scope"
         table = P.REFUSE_MSG["ar" if s.get("lang") in ("ar", "franco") else "en"]
-        return {"route": "refuse", "reason": reason, "answer": table.get(reason, table["out_of_scope"]),
+        answer = table.get(reason, table["out_of_scope"])
+        if answer == table["out_of_scope"] and self.d.org != "bank":
+            answer = self._msg(P.OUT_OF_SCOPE_FILE, s)
+        return {"route": "refuse", "reason": reason, "answer": answer,
                 "_span": {"reason": reason}}
 
     def audit(self, s: State):

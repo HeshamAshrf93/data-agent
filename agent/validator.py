@@ -55,6 +55,16 @@ def _dictated_constants(tree: exp.Expression) -> list[str]:
     return []
 
 
+def columns_used(sql: str, names) -> list[str]:
+    """Which of `names` the query reads. SELECT * reads them all."""
+    if not names:
+        return []
+    tree = sqlglot.parse_one(sql, read="postgres")
+    star = any(not isinstance(s.parent, exp.Count) for s in tree.find_all(exp.Star))
+    seen = {c.name.lower() for c in tree.find_all(exp.Column)}
+    return [n for n in names if star or n in seen]
+
+
 def validate(sql: str, *, allowed_tables: set[str], schema: str, sensitive: set[str], max_rows: int) -> Verdict:
     sql = (sql or "").strip().rstrip(";").strip()
     if not sql:

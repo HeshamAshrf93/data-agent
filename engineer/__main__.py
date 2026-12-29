@@ -2,6 +2,9 @@
   python -m engineer check sales.xlsx
   python -m engineer clean sales.xlsx --approve all          # every safe fix
   python -m engineer clean sales.xlsx --approve 1,3 --out out
+  python -m engineer load sales.xlsx --approve all           # clean copy -> its own schema, prints an id
+  python -m engineer ask up_1a2b... "Total sales by branch"
+  python -m engineer uploads | drop up_1a2b... | purge       # list, delete one, delete the expired ones
 The original file is never changed. Results: <name>_clean.csv and <name>_changes.json."""
 import argparse
 import csv
@@ -14,16 +17,48 @@ from .fixes import apply
 from .load import LoadError, load
 
 
+def _uploads(a) -> int:
+    from .loader import UploadError, domain_for, drop, purge, uploads
+
+    try:
+        if a.cmd == "ask":
+            from agent.__main__ import show
+            from agent.graph import Agent
+
+            show(Agent(domain_for(a.id)).ask(a.question, "cli"), False)
+        elif a.cmd == "drop":
+            drop(a.id)
+            print(f"dropped {a.id}")
+        elif a.cmd == "purge":
+            print(f"{purge()} expired table(s) removed")
+        else:
+            for i, m in uploads().items():
+                print(f"{i}  {m['table']}  {m['rows']} rows  until {m['expires']}")
+    except UploadError as e:
+        print(e, file=sys.stderr)
+        return 2
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="engineer", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("check", "clean"):
+    for name in ("check", "clean", "load"):
         p = sub.add_parser(name)
         p.add_argument("file", type=Path)
+        if name != "check":
+            p.add_argument("--approve", required=True, help="'all' safe fixes, 'none', or problem numbers like 1,3")
         if name == "clean":
-            p.add_argument("--approve", required=True, help="'all' safe fixes, or problem numbers like 1,3")
             p.add_argument("--out", type=Path, default=Path("out"))
+    p = sub.add_parser("ask")
+    p.add_argument("id")
+    p.add_argument("question")
+    sub.add_parser("drop").add_argument("id")
+    sub.add_parser("uploads")
+    sub.add_parser("purge")
     a = ap.parse_args(argv)
+    if a.cmd in ("ask", "drop", "uploads", "purge"):
+        return _uploads(a)
     try:
         t = load(a.file)
     except (LoadError, OSError) as e:
@@ -39,11 +74,24 @@ def main(argv=None) -> int:
     if a.cmd == "check":
         return 0
     try:
-        ids = {i.id for i in issues if i.fix} if a.approve == "all" else {int(x) for x in a.approve.split(",")}
+        ids = {i.id for i in issues if i.fix} if a.approve == "all" else set() if a.approve == "none" else {int(x) for x in a.approve.split(",")}
         clean, log = apply(t, issues, ids)
     except ValueError as e:
         print(f"Nothing was changed: {e}", file=sys.stderr)
         return 2
+    if a.cmd == "load":
+        from .loader import UploadError, load_table
+
+        try:
+            up = load_table(clean)
+        except UploadError as e:
+            print(f"Not loaded: {e}", file=sys.stderr)
+            return 2
+        print(f"\n{len(log)} fix(es) applied, {up['rows']} rows loaded into table {up['table']} until {up['expires']}")
+        for c, typ in up["columns"].items():
+            print(f"  {c} {typ}" + "".join(f"\n      note: {n}" for n in up["notes"].get(c, [])))
+        print(f"\nid: {up['id']}\nask: python -m engineer ask {up['id']} \"your question\"")
+        return 0
     a.out.mkdir(parents=True, exist_ok=True)
     data, changes = a.out / f"{a.file.stem}_clean.csv", a.out / f"{a.file.stem}_changes.json"
     with data.open("w", encoding="utf-8-sig", newline="") as f:

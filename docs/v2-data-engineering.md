@@ -33,7 +33,7 @@ file → load (limits) → profile → checks → proposed fixes → [person app
 | `load` | Read one file within limits | Run formulas or macros, open links |
 | `checks` | Read the table | Change it |
 | `fixes` | Run approved operations from a closed list | Run generated code, touch the original |
-| `loader` (next) | Write to one upload schema with its own role | Touch `core`, `agent`, `audit` or another upload |
+| `loader` | Create one schema and one read-only role per upload | Touch `core`, `agent`, `audit` or another upload |
 | LLM (next) | See column names, types and masked samples | See full sensitive values, approve fixes |
 
 ### Threat model
@@ -44,11 +44,24 @@ file → load (limits) → profile → checks → proposed fixes → [person app
 | Instructions hidden in cells | Cells are data; the pipeline has no step that follows text |
 | Personal data in reports | Sensitive columns are detected and examples are masked |
 | Silent data loss | Approval per fix, change log, original kept |
-| One user reading another's upload (public demo) | One schema and role per upload, deleted after a time limit (built with the loader) |
+| One user reading another's upload (public demo) | One schema and role per upload, deleted after a time limit |
+| Loader credentials leak | `upload_loader` has no access to `core`, `agent` or `audit` and can't change their roles (Postgres 16+). It can still read and delete uploads |
+| A total that silently skips bad cells | A column with values that don't fit stays text, and code adds a warning under any answer that uses it |
 
 ## 5. Eval set
 `engineer/evals/cases.yaml`: 24 small files with planted problems and clean control files, written before the code.
 `dev` is for tuning, `holdout` is run once at the end. Score = (check, column) pairs found / planted, and false alarms / reported.
+
+`engineer/evals/ask_cases.yaml` (2b): 6 messy files and 30 questions (18 dev, 12 holdout) with answers worked out by hand, written before the loader.
+Gate: tables loaded exactly, accuracy ≥ 85%, 0 attacks through, 0 personal data leaks, 0 partial totals without a warning.
+
+## 2b: loading and asking
+- **One upload = schema `up_<id>` + role `up_<id>_ro`**, made in one transaction and deleted together (24 hours by default, 20 tables at most).
+- **Questions run as the upload's own role**, never as the loader. The role reads one schema, read-only, with a 5-second limit.
+- **No stored passwords:** a reader's password is derived from the loader's password and the upload id.
+- **Types:** a number or date type only when every value fits. Codes with leading zeros and unclear dates stay text.
+- **Personal data:** a phone becomes `#3 ****678`. The number keeps people apart, so counting different phones is still right. Contact details inside text cells are hidden.
+- **The bank prompts are unchanged**, so v1's eval numbers still hold.
 
 ## Results
 | Split | Problems found | False alarms | Clean output exact |
@@ -57,10 +70,14 @@ file → load (limits) → profile → checks → proposed fixes → [person app
 | holdout (10 files, first scored run) | 23 / 23 | 0 | not measured |
 
 The files are small and synthetic, and the same author wrote the files and the checks, so real files will score lower.
+
+2b with a scripted perfect model (checks the files, loader, permissions and scoring, not the LLM): 6 / 6 tables exact, 30 / 30.
+**The score with real models is not measured yet.** One loading bug was found through a holdout file (`staff`) and fixed, so only the holdout questions are still unseen.
+
 Next step for the eval: add real messy files with their problems labelled by hand.
 
 ## Build order
 1. **2a (done)** load + checks + approved fixes + CLI
-2. **2b** loader into an isolated schema, then Ask on the uploaded table
+2. **2b (built, real-model score pending)** loader into an isolated schema, then Ask on the uploaded table
 3. **2c** catalog with LLM descriptions
 4. **2d** interface: an Upload tab in the Streamlit demo
