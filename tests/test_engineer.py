@@ -122,3 +122,92 @@ def test_cli_writes_clean_file_and_log(tmp_path, capsys):
     assert "01012345678" not in json.dumps(log) + capsys.readouterr().out
     assert "'=1+1" in (tmp_path / "o/m_clean.csv").read_text(encoding="utf-8-sig")
     assert main(["clean", str(src), "--approve", "99", "--out", str(tmp_path / "x")]) == 2 and not (tmp_path / "x").exists()
+
+
+# ── gaps found on real files, 2026-12-30 ─────────────────────────────────────────────────────
+def issues_of(text):
+    t = load_bytes(text.encode(), "r.csv")
+    return t, {i.key: i for i in check(t)}
+
+
+AGES = "id,Age\n1,30\n2,-1\n3,41\n4,200\n5,30\n6,25\n"
+
+
+def test_a_decision_is_never_part_of_all():
+    t, found = issues_of(AGES)
+    i = found["impossible_value:Age"]
+    assert i.fix is None and i.choice
+    clean, log = apply(t, list(found.values()), {i.id})
+    assert clean.col("Age") == ["30", "", "41", "", "30", "25"] and log[0]["cells_changed"] == 2
+
+
+def test_cli_all_leaves_decisions_and_all_plus_number_applies_them(tmp_path, capsys):
+    f = tmp_path / "a.csv"
+    f.write_text(AGES, encoding="utf-8")
+    assert main(["clean", str(f), "--approve", "all", "--out", str(tmp_path)]) == 0
+    assert "-1" in (tmp_path / "a_clean.csv").read_text(encoding="utf-8-sig")
+    n = next(line.split(".")[0].strip() for line in capsys.readouterr().out.splitlines() if "impossible_value" in line)
+    assert main(["clean", str(f), "--approve", f"all,{n}", "--out", str(tmp_path)]) == 0
+    assert "-1" not in (tmp_path / "a_clean.csv").read_text(encoding="utf-8-sig")
+
+
+def _book(**sheets):
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    for name, rows in sheets.items():
+        ws = wb.create_sheet(name)
+        for r in rows:
+            ws.append(r)
+    return wb
+
+
+def _bytes(wb):
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def test_sheet_with_the_data_is_read_and_the_rest_are_named():
+    raw = _bytes(_book(Cover=[["My model"], ["v1"]], Data=[["a", "b"], [1, 2], [3, 4]], Tiny=[["x", "y"], [1, 2]]))
+    t = load_bytes(raw, "b.xlsx")
+    assert t.sheet == "Data" and "Cover" in t.notes[0] and "Tiny" in t.notes[0]
+    assert load_bytes(raw, "b.xlsx", "Tiny").columns == ["x", "y"]
+    with pytest.raises(LoadError, match="no sheet"):
+        load_bytes(raw, "b.xlsx", "Nope")
+
+
+def test_hidden_sheet_is_not_chosen():
+    wb = _book(Data=[["a", "b"], [1, 2], [3, 4]], Old=[["a", "b"]] + [[i, i] for i in range(50)])
+    wb["Old"].sheet_state = "hidden"
+    assert load_bytes(_bytes(wb), "b.xlsx").sheet == "Data"
+
+
+def test_loaded_table_warns_about_impossible_values_left_in():
+    from engineer.loader import plan
+
+    t, _ = issues_of(AGES)
+    age = plan(t)[1][1]
+    assert age.type == "bigint" and "2 of 6" in age.warn["en"]
+
+
+@pytest.mark.parametrize("phone, fake", [("0123456789", True), ("0987654321", True), ("01111111111", True), ("00000000", True),
+                                         ("01012345678", False), ("01000000001", False), ("0227654318", False)])
+def test_fake_phones(phone, fake):
+    from engineer.checks import fake_phone
+
+    assert fake_phone(phone) is fake
+
+
+@pytest.mark.parametrize("text, col, want", [
+    ("id,d\n1,2026-01-02\n2,32/13/2020\n3,2026-02-03\n4,2026-03-04\n5,2026-04-05\n", "d", ["2026-01-02", "", "2026-02-03", "2026-03-04", "2026-04-05"]),
+    ("id,n\n1,5\n2,abc\n3,6\n4,7\n5,8\n", "n", ["5", "", "6", "7", "8"])])
+def test_invalid_values_can_be_emptied_only_by_decision(text, col, want):
+    from engineer.loader import plan
+
+    t, found = issues_of(text)
+    i = found[f"invalid_value:{col}"]
+    assert i.fix is None
+    clean, _ = apply(t, list(found.values()), {i.id})
+    assert clean.col(col) == want and plan(clean)[1][1].type in ("date", "bigint")

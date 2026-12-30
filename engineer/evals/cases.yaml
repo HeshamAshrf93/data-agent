@@ -273,3 +273,190 @@ cases:
     Adel,+20 111 222 3333,EGP 900,
     Rana,+20 122 987 6543,"EGP 2,450",
   expected: ["sensitive:mobile", "number_as_text:total", "empty_column:notes"]
+# ───────────── real ───────────── gaps found on 2026-12-30 by three downloaded files (13 of 22 problems found).
+# Rewritten as small new files, before the fix. R04, R06, R08, R10, R12, R13 are controls: nothing may be reported.
+- id: R01                       # the first sheet is a cover page
+  split: real
+  sheets:
+    Cover: |
+      ,,Sales model
+      ,,Prepared by finance
+    Data: |
+      order,city,amount
+      1,Cairo,10
+      1,Cairo,10
+      2,Giza,20
+      3,Luxor,30
+  expected: [duplicate_rows]
+  sheet: Data
+- id: R02                       # notes first, then a small lookup, then the table
+  split: real
+  sheets:
+    Notes: |
+      Read me
+      Updated weekly
+    Codes: |
+      code,meaning
+      A,Active
+      B,Blocked
+    Orders: |
+      order,status,amount
+      1,A,EGP 10
+      2,B,20
+      3,A,30
+      4,A,15
+      5,B,12
+  expected: ["number_as_text:amount"]
+  sheet: Orders
+- id: R03
+  split: real
+  file: |
+    id,Age,city
+    1,34,Cairo
+    2,-1,Giza
+    3,200,Cairo
+    4,51,Luxor
+    5,-1,Giza
+    6,200,Cairo
+  expected: ["impossible_value:Age"]
+- id: R04                       # "age" inside other words, and real ages of babies and old people
+  split: real
+  file: |
+    id,Patient age,Mileage,Page
+    1,0,15000,200
+    2,103,240,310
+    3,45,98000,150
+    4,7,560,420
+  expected: []
+- id: R05
+  split: real
+  file: |
+    id,Gender,city
+    1,M,Cairo
+    2,Male,Giza
+    3,F,Cairo
+    4,Female,Luxor
+    5,Male,Giza
+    6,Female,Giza
+  expected: ["label_synonyms:Gender"]
+  clean: |
+    id,Gender,city
+    1,Male,Cairo
+    2,Male,Giza
+    3,Female,Cairo
+    4,Female,Luxor
+    5,Male,Giza
+    6,Female,Giza
+- id: R06                       # M is a size here
+  split: real
+  file: |
+    id,Size,Grade
+    1,M,F
+    2,L,A
+    3,S,B
+    4,M,A
+  expected: []
+- id: R07
+  split: real
+  file: |
+    id,sector,name,industry
+    1,Food,Ali,Food
+    2,Tech,Mona,Tech
+    3,Retail,Omar,Retail
+    4,Food,Sara,Food
+    5,Media,Huda,Media
+  expected: ["duplicate_column:industry"]
+- id: R08                       # equal by chance in a short file, or nearly equal
+  split: real
+  file: |
+    id,qty,boxes,billing city,shipping city
+    1,1,1,Cairo,Cairo
+    2,1,1,Giza,Giza
+    3,1,1,Luxor,Luxor
+    4,1,1,Aswan,Aswan
+    5,1,1,Cairo,Giza
+  expected: []
+- id: R09
+  split: real
+  file: |
+    id,Rating
+    1,3
+    2,5
+    3,10
+    4,1
+    5,2
+    6,4
+    7,10
+    8,5
+  expected: ["impossible_value:Rating"]
+- id: R10                       # a real 1-10 scale
+  split: real
+  file: |
+    id,Rating
+    1,3
+    2,8
+    3,10
+    4,7
+    5,2
+    6,9
+  expected: []
+- id: R11
+  split: real
+  file: |
+    id,Phone,city
+    1,0123456789,Cairo
+    2,0987654321,Giza
+    3,,Cairo
+    4,0123456789,Luxor
+    5,0227654318,Giza
+  expected: ["sensitive:Phone", "missing:Phone", "placeholder:Phone"]
+- id: R12                       # ten digits, but not phones
+  split: real
+  file: |
+    Invoice,Barcode ref,amount
+    2026000101,5012345678,10
+    2026000102,5012345679,20
+    2026000103,5012345680,30
+  expected: []
+- id: R13                       # one country's figure repeated on many rows is not a typo
+  split: real
+  file: |
+    id,country,cpi
+    1,US,117.2
+    2,US,117.2
+    3,US,117.2
+    4,US,117.2
+    5,CN,125.1
+    6,CN,125.1
+    7,CN,125.1
+    8,EG,1988.5
+    9,EG,1988.5
+    10,EG,1988.5
+  expected: []
+- id: R14
+  split: real
+  file: |
+    الكود,العمر,النوع
+    1,30,ذكر
+    2,-1,أنثى
+    3,41,ذ
+    4,25,أنثى
+    5,999,ذكر
+  expected: ["impossible_value:العمر", "label_synonyms:النوع"]
+- id: R15
+  split: real
+  file: |
+    id,Paid
+    1,yes
+    2,Y
+    3,no
+    4,yes
+    5,N
+  expected: ["label_synonyms:Paid"]
+  clean: |
+    id,Paid
+    1,yes
+    2,yes
+    3,no
+    4,yes
+    5,no
