@@ -72,7 +72,7 @@ What was missing, now covered by 15 cases in `cases.yaml` (`split: real`), writt
 - two columns with the same values
 - invented phone numbers, and phones that don't look Egyptian
 
-Emptying impossible values and removing a repeated column are **decisions**: `--approve all` never includes them, only their number does (`all,3`). If they stay, answers that use the column say so.
+Emptying impossible or unreadable values and removing a repeated column are **decisions**: `--approve all` never includes them, only their number does (`all,3`). If they stay, answers that use the column say so.
 
 ## 2b: loading and asking
 - **One upload = schema `up_<id>` + role `up_<id>_ro`**, made in one transaction and deleted together (24 hours by default, 20 tables at most).

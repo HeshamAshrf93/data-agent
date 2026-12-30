@@ -198,3 +198,16 @@ def test_fake_phones(phone, fake):
     from engineer.checks import fake_phone
 
     assert fake_phone(phone) is fake
+
+
+@pytest.mark.parametrize("text, col, want", [
+    ("id,d\n1,2026-01-02\n2,32/13/2020\n3,2026-02-03\n4,2026-03-04\n5,2026-04-05\n", "d", ["2026-01-02", "", "2026-02-03", "2026-03-04", "2026-04-05"]),
+    ("id,n\n1,5\n2,abc\n3,6\n4,7\n5,8\n", "n", ["5", "", "6", "7", "8"])])
+def test_invalid_values_can_be_emptied_only_by_decision(text, col, want):
+    from engineer.loader import plan
+
+    t, found = issues_of(text)
+    i = found[f"invalid_value:{col}"]
+    assert i.fix is None
+    clean, _ = apply(t, list(found.values()), {i.id})
+    assert clean.col(col) == want and plan(clean)[1][1].type in ("date", "bigint")

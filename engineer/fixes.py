@@ -4,10 +4,10 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 
 from . import values as V
-from .checks import Issue, fake_phone, impossible, label_key, synonyms
+from .checks import Issue, column_kind, fake_phone, impossible, label_key, synonyms
 from .load import Table
 
-ORDER = ["duplicate_rows", "formula", "whitespace", "label_variants", "label_synonyms", "impossible_value", "placeholder",
+ORDER = ["duplicate_rows", "formula", "whitespace", "label_variants", "label_synonyms", "invalid_value", "impossible_value", "placeholder",
          "number_as_text", "mixed_dates", "empty_column", "duplicate_column"]
 
 
@@ -51,6 +51,9 @@ def apply(t: Table, issues: list[Issue], approved: set[int]) -> tuple[Table, lis
             elif issue.check == "label_synonyms":
                 full = synonyms(col)
                 fn = lambda c: full.get(label_key(c), c) if not V.is_missing(c) else c              # noqa: E731
+            elif issue.check == "invalid_value":
+                fits = V.date_parts if column_kind(col, issue.column) == "date" else V.to_number
+                fn = lambda c: c if V.is_missing(c) or V.is_formula(c) or fits(c) is not None else ""   # noqa: E731
             elif issue.check == "impossible_value":
                 wrong = set(impossible(issue.column, col))
                 fn = lambda c: "" if c in wrong else c                                              # noqa: E731

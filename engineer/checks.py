@@ -24,6 +24,7 @@ FIX = {
 }
 # Possible only when a person picks the problem by its number. "all" never includes these.
 CHOICE = {
+    "invalid_value": "empty these cells",
     "impossible_value": "empty these cells",
     "placeholder": "empty these cells",
     "duplicate_column": "remove this column",
