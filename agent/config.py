@@ -29,6 +29,9 @@ class Domain:
     franco: dict[str, str] = field(default_factory=dict)      # English meaning -> Franco spellings
     sql_rules: list[str] = field(default_factory=list)         # business definitions for the SQL writer
     max_rows: int = 200
+    org: str = "bank"                                          # what the prompts call the owner of the data
+    column_warnings: dict[str, dict] = field(default_factory=dict)  # column -> {en, ar} shown under answers that use it
+    max_value_len: int | None = None                           # hide a column's value list from the model if any value is longer
     agent_dsn: str = ""
     audit_dsn: str = ""
 
@@ -54,6 +57,7 @@ def load_domain(name: str | None = None) -> Domain:
         franco=cfg.get("franco", {}) or {},
         sql_rules=cfg.get("sql_rules", []) or [],
         max_rows=int(cfg.get("max_rows", 200)),
+        org=cfg.get("org", "bank"),
         agent_dsn=os.getenv("AGENT_DSN", ""),
         audit_dsn=os.getenv("AUDIT_DSN", ""),
     )

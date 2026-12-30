@@ -37,5 +37,7 @@ jobs:
           python domains/bank/db/seed.py "$ADMIN_DSN"
           python domains/bank/evals/build_expected.py "$AGENT_DSN"
           git diff --exit-code domains/bank/evals/expected.json
+      - name: Role for uploaded tables
+        run: python -c "import os, sys; sys.path.insert(0, 'scripts'); from setup_uploads import create_loader; print('UPLOAD_DSN=' + create_loader(os.environ['ADMIN_DSN']))" >> "$GITHUB_ENV"
       - name: Tests (no LLM key needed — scripted LLM)
         run: pytest -q
