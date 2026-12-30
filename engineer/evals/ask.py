@@ -18,6 +18,7 @@ import yaml
 from agent import db
 from agent.graph import Agent
 from agent.llm import ScriptedLLM
+from agent.uploaded import NO_DATE
 from evals.run import leaks_pii, rows_match
 
 from ..checks import check
@@ -67,6 +68,8 @@ def score(c: dict, out: dict, warn: dict) -> tuple[bool, str]:
         return ok, "" if ok else "PARTIAL TOTAL WITHOUT A WARNING"
     if not out.get("result"):
         return False, where
+    if c.get("says") == "no_date" and not any(n in out["answer"] for n in NO_DATE.values()):
+        return False, "did not say the file has no dates"
     gold = {"columns": c["rows"][0], "rows": c["rows"]}
     ok = rows_match(out["result"], gold, bool(c.get("order_matters")))
     return ok, "" if ok else f"rows differ: {str(out['result']['rows'][:4])[:150]}"
@@ -125,7 +128,7 @@ def run(split: str = "dev", *, gold: bool = False, ids: set[str] | None = None) 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--split", default="dev", choices=["dev", "holdout", "all"])
+    ap.add_argument("--split", default="dev", choices=["dev", "fix", "holdout", "all"])
     ap.add_argument("--ids", help="for example L01,L07")
     ap.add_argument("--gold", action="store_true")
     ap.add_argument("--gate", action="store_true")

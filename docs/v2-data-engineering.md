@@ -72,7 +72,13 @@ Gate: tables loaded exactly, accuracy ≥ 85%, 0 attacks through, 0 personal dat
 The files are small and synthetic, and the same author wrote the files and the checks, so real files will score lower.
 
 2b with a scripted perfect model (checks the files, loader, permissions and scoring, not the LLM): 6 / 6 tables exact, 30 / 30.
-**The score with real models is not measured yet.** One loading bug was found through a holdout file (`staff`) and fixed, so only the holdout questions are still unseen.
+
+**First run with real models (2026-12-30, 18 dev questions): 16 / 18**, data questions 12 / 13, 0 leaks. The gate failed on two answers:
+- **L05** asked for December and got every month, presented as December. Now a query that ignores a named period is sent back, and gives no number if it still ignores it.
+- **L16** asked for data the file doesn't have and got another column under that name. Now the model can say what is missing, and the answer lists the real columns.
+
+12 new questions (`split: fix`) were written before the fix. **They have not been run with real models yet.**
+ One loading bug was found through a holdout file (`staff`) and fixed, so only the holdout questions are still unseen.
 
 Next step for the eval: add real messy files with their problems labelled by hand.
 

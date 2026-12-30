@@ -31,6 +31,7 @@ class Domain:
     max_rows: int = 200
     org: str = "bank"                                          # what the prompts call the owner of the data
     column_warnings: dict[str, dict] = field(default_factory=dict)  # column -> {en, ar} shown under answers that use it
+    uploaded: bool = False                                     # one table from a user's file: stricter checks, see agent/uploaded.py
     max_value_len: int | None = None                           # hide a column's value list from the model if any value is longer
     agent_dsn: str = ""
     audit_dsn: str = ""

@@ -18,7 +18,7 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from . import db, prompts as P
+from . import db, prompts as P, uploaded as U
 from .config import Domain, load_domain
 from .franco import gloss, hint
 from .guards import POLICY_Q, pre_route, redact, redact_value
@@ -160,18 +160,30 @@ class Agent:
                                   currency=self.d.currency, sensitive=", ".join(self.d.sensitive_columns),
                                   max_rows=self.d.max_rows, policy_ctx=s.get("policy_ctx", ""),
                                   domain_rules="".join(f"- {r.replace('{as_of}', self.d.as_of_date)}\n"
-                                                       for r in self.d.sql_rules))
+                                                       for r in self.d.sql_rules) + (U.RULES if self.d.uploaded else ""))
         user = f"<question>{s['question']}</question>\nEnglish: {s.get('rewrite_en', '')}{hint(s.get('franco', []))}"
         if s.get("sql_error"):
             user += "\n\n" + P.SQL_RETRY.format(sql=s.get("sql", ""), error=s["sql_error"])
-        draft, usage = self.llm.structured(P.SQLDraft, sys, user, task="sql")
+        draft, usage = self.llm.structured(U.UploadSQLDraft if self.d.uploaded else P.SQLDraft, sys, user, task="sql")
         attempt = s.get("attempts", 0) + 1
+        if missing := getattr(draft, "missing", "").strip():
+            text = U.not_in_file(redact(missing)[:120], [c["name"] for t in self.schema_index.schema.values() for c in t],
+                                 "en" if s.get("lang") == "en" else "ar")
+            return {**wider, "sql": "", "sql_error": "", "attempts": attempt, "reason": "not_in_data", "answer": text,
+                    "_span": {"attempt": attempt, "missing": missing[:120], **usage}}
         return {**wider, "sql": draft.sql, "assumptions": draft.assumptions, "attempts": attempt, "sql_error": "",
                 "_span": {"attempt": attempt, **usage}}
+
+    def _asks_period(self, s: State) -> bool:
+        return self.d.uploaded and U.names_period(s["question"], s.get("rewrite_en", ""))
 
     def validate_sql(self, s: State):
         v = validate(s["sql"], allowed_tables=set(self.schema_index.names), schema=self.d.readable_schema,
                      sensitive=set(self.d.sensitive_columns), max_rows=self.d.max_rows)
+        dates = U.date_columns(self.schema_index.schema) if v.ok and self._asks_period(s) else []
+        if dates and U.ignores_period(v.sql, dates):
+            v.ok, v.errors = False, ["the question names a period but no condition uses a date column; "
+                                     f"add one on: {', '.join(dates)}"]
         if v.ok:
             return {"sql": v.sql, "_span": {"valid": True}}
         return {"sql_error": "; ".join(v.errors), "_span": {"valid": False, "errors": v.errors}}
@@ -203,6 +215,9 @@ class Agent:
         lang = "en" if s.get("lang") == "en" else "ar"      # written by code: the model can't leave the warning out
         used = columns_used(s["sql"], self.d.column_warnings)
         text += "".join(f"\n\n{'Note' if lang == 'en' else 'ملحوظة'}: {self.d.column_warnings[c][lang]}" for c in used)
+        unread_dates = any("not dates" in w["en"] for w in self.d.column_warnings.values())   # a date column kept as text
+        if self._asks_period(s) and not unread_dates and not U.date_columns(self.schema_index.schema):
+            text += "\n\n" + U.NO_DATE[lang]
         return {"answer": text, "_span": {**usage, "grounded": grounded, "warned": used}}
 
     def give_up(self, s: State):
@@ -258,6 +273,10 @@ class Agent:
         return {"sql": "schema_rag", "policy": "policy_rag", "clarify": "audit"}.get(s["route"], "refuse")
 
     @staticmethod
+    def _after_generate(s: State):
+        return "audit" if s.get("reason") == "not_in_data" else "validate_sql"
+
+    @staticmethod
     def _after_validate(s: State):
         if not s.get("sql_error"):
             return "execute"
@@ -278,7 +297,7 @@ class Agent:
         g.add_conditional_edges("guard", self._after_guard, ["refuse", "router"])
         g.add_conditional_edges("router", self._after_router, ["schema_rag", "policy_rag", "audit", "refuse"])
         g.add_edge("schema_rag", "generate_sql")
-        g.add_edge("generate_sql", "validate_sql")
+        g.add_conditional_edges("generate_sql", self._after_generate, ["validate_sql", "audit"])
         g.add_conditional_edges("validate_sql", self._after_validate, ["execute", "generate_sql", "give_up"])
         g.add_conditional_edges("execute", self._after_execute, ["answer", "generate_sql", "give_up"])
         g.add_edge("policy_rag", "policy_answer")

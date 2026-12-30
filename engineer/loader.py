@@ -195,7 +195,8 @@ def load_table(t: Table) -> dict:
         reserved = {r[0] for r in conn.execute("SELECT word FROM pg_get_keywords() WHERE catcode IN ('R', 'T')")}
         table, cols = plan(t, reserved)
         meta = {"table": table, "rows": len(t.rows), "expires": expires.isoformat(timespec="seconds"),
-                "masked": [c.name for c in cols if c.masked], "warn": {c.name: c.warn for c in cols if c.warn}}
+                "masked": [c.name for c in cols if c.masked], "warn": {c.name: c.warn for c in cols if c.warn},
+                "names": [c.name for c in cols]}
         conn.execute(S("CREATE SCHEMA {}").format(I(upload_id)))
         conn.execute(S("CREATE TABLE {}.{} ({})").format(I(upload_id), I(table), S(", ").join(
             S("{} {}").format(I(c.name), S(c.type)) for c in cols)))
@@ -250,6 +251,6 @@ def domain_for(upload_id: str) -> Domain:
         as_of_date=os.getenv("UPLOAD_AS_OF_DATE") or dt.date.today().isoformat(), currency="the file's own currency",
         readable_schema=upload_id, sensitive_columns=[c.removesuffix("_masked") for c in meta["masked"]],
         policies_dir=None, evals_file=ROOT / "engineer/evals/ask_cases.yaml",
-        tables={meta["table"]: f"Table from the user's file, {meta['rows']} rows.{text_only}{masked}"},
-        column_warnings=meta["warn"], max_value_len=SHOWN_VALUE,
+        tables={meta["table"]: f"Table from the user's file, {meta['rows']} rows. Columns: {', '.join(meta['names'])}.{text_only}{masked}"},
+        column_warnings=meta["warn"], uploaded=True, max_value_len=SHOWN_VALUE,
         agent_dsn=_reader_dsn(_dsn(), upload_id), audit_dsn=os.getenv("AUDIT_DSN", ""))
