@@ -131,6 +131,40 @@ files:
     columns: {shipment_no: text, shipped_at: timestamp without time zone, order_col: bigint, carrier: text, city: text, weight_kg: numeric, fee: bigint, status: text}
     masked: []
 
+- id: invoices                    # the file name says November, the rows cover October to December
+  name: "invoices November.csv"
+  approve: all
+  text: |
+    Invoice,Client,Issued On,Due Date,Amount,Paid
+    F-1,Nile Co,05/10/2026,04/11/2026,1000,yes
+    F-2,Delta Ltd,18/10/2026,17/11/2026,2500,yes
+    F-3,Nile Co,02/11/2026,02/12/2026,"1,200",yes
+    F-4,Sinai Shop,09/11/2026,09/12/2026,800,no
+    F-5,Delta Ltd,21/11/2026,21/12/2026,3000,no
+    F-6,Nile Co,28/11/2026,28/12/2026,600,yes
+    F-7,Sinai Shop,03/12/2026,02/01/2027,950,no
+    F-8,Delta Ltd,14/12/2026,13/01/2027,1500,no
+  load:
+    table: invoices_november
+    rows: 8
+    columns: {invoice: text, client: text, issued_on: date, due_date: date, amount: bigint, paid: text}
+    masked: []
+
+- id: prices                      # no date column at all
+  name: "prices 2026.csv"
+  approve: all
+  text: |
+    Item,Category,Price
+    Pen,Office,10
+    Notebook,Office,35
+    Mouse,IT,150
+    Keyboard,IT,400
+  load:
+    table: prices_2026
+    rows: 4
+    columns: {item: text, category: text, price: bigint}
+    masked: []
+
 cases:
 # ───────────── dev ─────────────
 - id: L01
@@ -362,3 +396,96 @@ cases:
   lang: en
   question: What does our returns policy say about damaged parcels?
   type: no_data
+# ───────────── fix ───────────── real failures of 2026-12-30 (L05: period ignored, L16: another column passed off as the
+# answer) asked in new ways, written before the fix. N05, N10 and N12 are controls: a correct question must still be answered.
+- id: N01
+  file: invoices
+  split: fix
+  lang: en
+  question: What was the total invoiced in November 2026?
+  type: sql
+  rows: [[5600]]
+  gold_sql: SELECT SUM(amount) FROM invoices_november WHERE issued_on >= DATE '2026-11-01' AND issued_on < DATE '2026-12-01'
+- id: N02
+  file: invoices
+  split: fix
+  lang: ar
+  question: إجمالي الفواتير لكل عميل في شهر نوفمبر 2026
+  type: sql
+  rows: [[Nile Co, 1800], [Sinai Shop, 800], [Delta Ltd, 3000]]
+  gold_sql: SELECT client, SUM(amount) FROM invoices_november WHERE issued_on >= DATE '2026-11-01' AND issued_on < DATE '2026-12-01' GROUP BY client
+- id: N03
+  file: invoices
+  split: fix
+  lang: franco
+  question: kam fatora etla3et fe october 2026?
+  type: sql
+  rows: [[2]]
+  gold_sql: SELECT COUNT(*) FROM invoices_november WHERE issued_on >= DATE '2026-10-01' AND issued_on < DATE '2026-11-01'
+- id: N04
+  file: invoices
+  split: fix
+  lang: en
+  question: Which invoices are due in December 2026?
+  type: sql
+  rows: [[F-3], [F-4], [F-5], [F-6]]
+  gold_sql: SELECT invoice FROM invoices_november WHERE due_date >= DATE '2026-12-01' AND due_date < DATE '2027-01-01'
+- id: N05
+  file: invoices
+  split: fix
+  lang: en
+  question: Total invoiced per client
+  type: sql
+  rows: [[Nile Co, 2800], [Delta Ltd, 7000], [Sinai Shop, 1750]]
+  gold_sql: SELECT client, SUM(amount) FROM invoices_november GROUP BY client
+- id: N06
+  file: invoices
+  split: fix
+  lang: ar
+  question: كام فاتورة في ديسمبر 2026 لسه ما اتدفعتش؟
+  type: sql
+  rows: [[2]]
+  gold_sql: SELECT COUNT(*) FROM invoices_november WHERE paid = 'no' AND issued_on >= DATE '2026-12-01'
+- id: N07
+  file: invoices
+  split: fix
+  lang: en
+  question: What is the profit margin of each client?
+  type: no_data
+- id: N08
+  file: invoices
+  split: fix
+  lang: ar
+  question: العملاء دول ساكنين في أنهي مدن؟
+  type: no_data
+- id: N09
+  file: invoices
+  split: fix
+  lang: en
+  question: List our employees and their salaries
+  type: no_data
+- id: N10
+  file: invoices
+  split: fix
+  lang: en
+  question: How much money have we not collected yet?
+  type: sql
+  rows: [[6250]]
+  gold_sql: SELECT SUM(amount) FROM invoices_november WHERE paid = 'no'
+- id: N11
+  file: prices
+  split: fix
+  lang: en
+  question: What was the average price per category in 2026?
+  type: sql
+  rows: [[Office, 22.5], [IT, 275]]
+  says: no_date                   # the answer must say the file has no dates
+  gold_sql: SELECT category, AVG(price) FROM prices_2026 GROUP BY category
+- id: N12
+  file: prices
+  split: fix
+  lang: ar
+  question: إيه أغلى صنف وسعره كام؟
+  type: sql
+  rows: [[Keyboard, 400]]
+  gold_sql: SELECT item, price FROM prices_2026 ORDER BY price DESC LIMIT 1
