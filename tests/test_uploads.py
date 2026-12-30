@@ -8,6 +8,8 @@ from psycopg import sql
 
 from agent.graph import Agent
 from agent.llm import ScriptedLLM
+from agent.prompts import SQLDraft
+from agent.uploaded import ignores_period, names_period
 from agent.validator import columns_used
 from conftest import needs_db
 from engineer import loader as U
@@ -165,7 +167,7 @@ def test_failed_load_leaves_nothing(monkeypatch):
 def test_expired_upload_is_closed_then_removed(two):
     a = two[0]["id"]
     with psycopg.connect(os.environ["UPLOAD_DSN"]) as conn:
-        meta = {"table": "t1", "rows": 2, "masked": [], "warn": {},
+        meta = {"table": "t1", "rows": 2, "masked": [], "warn": {}, "names": ["name", "n"],
                 "expires": (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=1)).isoformat()}
         conn.execute(sql.SQL("COMMENT ON SCHEMA {} IS {}").format(sql.Identifier(a), sql.Literal(U.json.dumps(meta))))
     with pytest.raises(U.UploadError):
@@ -197,3 +199,71 @@ def test_bank_prompts_do_not_mention_uploads():
     d = load_domain("bank")
     s = P.ROUTER_SYSTEM.format(display_name=d.display_name, tables="", org=d.org, no_policies="")
     assert "answerable from the bank's database" in s and "no policy documents" not in s
+
+
+# ── honesty checks added after the real run of 2026-12-30 ────────────────────────────────────
+@pytest.mark.parametrize("text, yes", [
+    ("sales by group in December 2026", True), ("total for Q4", True), ("since 2025", True), ("orders last month", True),
+    ("invoices due by 15 March 2026", True), ("shipments today", True), ("December 2026 sales value by group", True),
+    ("total per client", False), ("average price by month", False), ("may I see the total?", False),
+    ("the item with code 2026", False), ("rating of 2 or less", False)])
+def test_names_period(text, yes):
+    assert names_period(text) is yes
+
+
+@pytest.mark.parametrize("query, ignored", [
+    ("SELECT SUM(x) FROM t", True), ("SELECT d, SUM(x) FROM t GROUP BY d ORDER BY d", True),
+    ("SELECT SUM(x) FROM t WHERE y > 1", True), ("SELECT SUM(x) FROM t WHERE d >= DATE '2026-12-01'", False),
+    ("SELECT SUM(x) FILTER (WHERE EXTRACT(year FROM d) = 2026) FROM t", False),
+    ("SELECT SUM(CASE WHEN d > DATE '2026-01-01' THEN x END) FROM t", False),
+    ("SELECT s FROM (SELECT date_trunc('month', d) AS m, SUM(x) AS s FROM t GROUP BY 1) q WHERE m = DATE '2026-12-01'", False)])
+def test_ignores_period(query, ignored):
+    assert ignores_period(query, ["d"]) is ignored
+
+
+@pytest.fixture
+def dated():
+    up = U.load_table(Table(["group", "day", "x"], [["a", "2026-11-01", "1"], ["a", "2026-12-01", "2"]], "december.csv"))
+    yield up["id"]
+    U.drop(up["id"])
+
+
+def scripted(drafts, calls):
+    def script(task, schema, system, user):
+        if task == "route":
+            return {"route": "sql", "reason": "data", "rewrite_en": "total x in December 2026"}
+        if task == "sql":
+            calls.append(user)
+            return drafts[len(calls) - 1]
+        return "ok"
+    return ScriptedLLM(script)
+
+
+@needs_db
+@needs_uploads
+def test_a_query_that_ignores_the_period_is_sent_back(dated):
+    calls = []
+    r = Agent(U.domain_for(dated), scripted([{"sql": "SELECT SUM(x) FROM december"}, {
+        "sql": "SELECT SUM(x) FROM december WHERE day >= DATE '2026-12-01'"}], calls)).ask("total in December 2026?")
+    assert len(calls) == 2 and "names a period" in calls[1] and r["result"]["rows"] == [[2.0]]
+
+
+@needs_db
+@needs_uploads
+def test_a_query_that_never_uses_the_period_gives_no_number(dated):
+    r = Agent(U.domain_for(dated), scripted([{"sql": "SELECT SUM(x) FROM december"}] * 3, [])).ask("total in December 2026?")
+    assert r["result"] is None and r["reason"] == "sql_failed"
+
+
+@needs_db
+@needs_uploads
+def test_missing_data_is_said_not_replaced(dated):
+    r = Agent(U.domain_for(dated), scripted([{"sql": "SELECT x AS salary FROM december", "missing": "salaries"}], [])).ask("salaries?")
+    assert r["reason"] == "not_in_data" and r["result"] is None and r["sql"] is None
+    assert "salaries" in r["answer"] and "group_col" in r["answer"] and r["audit_id"]
+
+
+def test_the_bank_keeps_its_own_draft_and_rules():
+    from agent.config import load_domain
+
+    assert load_domain("bank").uploaded is False and "missing" not in SQLDraft.model_fields
