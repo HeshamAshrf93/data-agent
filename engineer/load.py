@@ -26,6 +26,7 @@ class Table:
     sha256: str = ""
     header_at: int = 0                                  # rows skipped above the header
     notes: list[str] = field(default_factory=list)
+    sheet: str = ""
 
     def col(self, name: str) -> list[str]:
         i = self.columns.index(name)
@@ -72,7 +73,34 @@ def _cell(v) -> str:
     return str(v)
 
 
-def _xlsx_rows(raw: bytes) -> list[list[str]]:
+def _pick_sheet(wb, wanted: str | None) -> tuple[list[list[str]], str, str]:
+    """The sheet the person named, or the visible one with the most table-like cells. Cover pages and notes lose."""
+    names = [ws.title for ws in wb.worksheets]
+    if wanted and wanted not in names:
+        raise LoadError(f"There is no sheet called '{wanted}'. The sheets are: {', '.join(names)}.")
+    sheets = [ws for ws in wb.worksheets if ws.title == wanted] if wanted else (
+        [ws for ws in wb.worksheets if ws.sheet_state == "visible"] or wb.worksheets)
+    best, best_score = None, (-1, -1)
+    for ws in sheets:
+        rows, table, filled = [], 0, 0
+        for r in ws.iter_rows(values_only=True, max_col=MAX_COLS + 1):
+            rows.append([_cell(v) for v in r])
+            n = sum(bool(c.strip()) for c in rows[-1])
+            filled += n
+            table += n if n > 1 else 0
+            if len(rows) > MAX_ROWS + 20:
+                break
+        if (table, filled) > best_score:
+            best, best_score = (rows, ws.title), (table, filled)
+    if best is None:
+        raise LoadError("The Excel file has no sheets with data.")
+    if len(best[0]) > MAX_ROWS + 20:
+        raise LoadError(f"Too many rows (limit {MAX_ROWS:,}).")
+    others = [n for n in names if n != best[1]]
+    return best[0], best[1], f"read sheet '{best[1]}'; not read: {', '.join(others)}" if others else ""
+
+
+def _xlsx_rows(raw: bytes, sheet: str | None) -> tuple[list[list[str]], str, str]:
     import openpyxl
 
     try:
@@ -84,20 +112,16 @@ def _xlsx_rows(raw: bytes) -> list[list[str]]:
         raise
     except Exception:
         raise LoadError("This is not a readable .xlsx file.") from None
-    out = []
-    for r in wb.worksheets[0].iter_rows(values_only=True, max_col=MAX_COLS + 1):
-        out.append([_cell(v) for v in r])
-        if len(out) > MAX_ROWS + 20:
-            raise LoadError(f"Too many rows (limit {MAX_ROWS:,}).")
-    return out
+    return _pick_sheet(wb, sheet)
 
 
-def load_bytes(raw: bytes, name: str) -> Table:
+def load_bytes(raw: bytes, name: str, sheet: str | None = None) -> Table:
     if len(raw) > MAX_BYTES:
         raise LoadError(f"The file is too large (limit {MAX_BYTES // 1024 // 1024} MB).")
-    notes, ext = [], Path(name).suffix.lower()
+    title, notes, ext = "", [], Path(name).suffix.lower()
     if ext == ".xlsx":
-        grid = _xlsx_rows(raw)
+        grid, title, note = _xlsx_rows(raw, sheet)
+        notes += [note] if note else []
     elif ext in (".csv", ".tsv", ".txt"):
         text, enc = _decode(raw)
         if "\x00" in text:
@@ -132,11 +156,11 @@ def load_bytes(raw: bytes, name: str) -> Table:
     blank = len(grid) - filled[pos][0] - 1 - len(rows)
     if blank > 0:
         notes.append(f"{blank} blank row(s) skipped")
-    return Table(names, rows, Path(name).name, hashlib.sha256(raw).hexdigest(), pos, notes)
+    return Table(names, rows, Path(name).name, hashlib.sha256(raw).hexdigest(), pos, notes, title)
 
 
-def load(path: str | Path) -> Table:
+def load(path: str | Path, sheet: str | None = None) -> Table:
     p = Path(path)
     if p.stat().st_size > MAX_BYTES:                    # before reading it into memory
         raise LoadError(f"The file is too large (limit {MAX_BYTES // 1024 // 1024} MB).")
-    return load_bytes(p.read_bytes(), p.name)
+    return load_bytes(p.read_bytes(), p.name, sheet)

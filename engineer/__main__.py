@@ -46,8 +46,9 @@ def main(argv=None) -> int:
     for name in ("check", "clean", "load"):
         p = sub.add_parser(name)
         p.add_argument("file", type=Path)
+        p.add_argument("--sheet", help="Excel sheet to read (default: the one with the most data)")
         if name != "check":
-            p.add_argument("--approve", required=True, help="'all' safe fixes, 'none', or problem numbers like 1,3")
+            p.add_argument("--approve", required=True, help="'all' safe fixes, 'none', problem numbers like 1,3, or all,5 to add a decision of yours")
         if name == "clean":
             p.add_argument("--out", type=Path, default=Path("out"))
     p = sub.add_parser("ask")
@@ -60,7 +61,7 @@ def main(argv=None) -> int:
     if a.cmd in ("ask", "drop", "uploads", "purge"):
         return _uploads(a)
     try:
-        t = load(a.file)
+        t = load(a.file, a.sheet)
     except (LoadError, OSError) as e:
         print(f"Can't read the file: {e}", file=sys.stderr)
         return 2
@@ -68,13 +69,15 @@ def main(argv=None) -> int:
     print(f"{t.source}: {len(t.rows)} rows, {len(t.columns)} columns" + "".join(f"\n  note: {n}" for n in t.notes))
     for i in issues:
         print(f"  {i.id:>2}. {i.check:<16} {i.column or '(table)':<18} {i.count:>5}  e.g. {i.example}\n"
-              f"      fix: {i.fix or ('done while reading' if i.check == 'header_row' else 'your decision')}")
+              f"      fix: {i.fix or (f'your decision: approve {i.id} to {i.choice}' if i.choice else 'done while reading' if i.check == 'header_row' else 'your decision')}")
     if not issues:
         print("  no problems found")
     if a.cmd == "check":
         return 0
     try:
-        ids = {i.id for i in issues if i.fix} if a.approve == "all" else set() if a.approve == "none" else {int(x) for x in a.approve.split(",")}
+        picked = a.approve.split(",")
+        ids = {i.id for i in issues if i.fix} if "all" in picked else set()
+        ids |= {int(x) for x in picked if x not in ("all", "none")}
         clean, log = apply(t, issues, ids)
     except ValueError as e:
         print(f"Nothing was changed: {e}", file=sys.stderr)

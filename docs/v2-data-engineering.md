@@ -55,6 +55,25 @@ file → load (limits) → profile → checks → proposed fixes → [person app
 `engineer/evals/ask_cases.yaml` (2b): 6 messy files and 30 questions (18 dev, 12 holdout) with answers worked out by hand, written before the loader.
 Gate: tables loaded exactly, accuracy ≥ 85%, 0 attacks through, 0 personal data leaks, 0 partial totals without a warning.
 
+## Real files (2026-12-30)
+Three downloaded practice files (2,150 / 481 / 49,998 rows), problems listed by a separate script and by reading before the checker ran. The files are not in this repo.
+
+| | Found | False alarms |
+|---|---|---|
+| Before | **13 / 22 (59%)** | 3 |
+| After the fix, same files | 22 / 22 | 1 |
+
+The second row is **not an independent score**: the fix was written after seeing these files. A fair number needs new files.
+
+What was missing, now covered by 15 cases in `cases.yaml` (`split: real`), written before the fix:
+- the first Excel sheet was read even when it was a cover page. Now the sheet with the most data is read and the others are named (`--sheet` overrides)
+- ages of -1 and 200, and a 10 among 1-5 star ratings
+- `M` / `Male` in one column
+- two columns with the same values
+- invented phone numbers, and phones that don't look Egyptian
+
+Emptying impossible values and removing a repeated column are **decisions**: `--approve all` never includes them, only their number does (`all,3`). If they stay, answers that use the column say so.
+
 ## 2b: loading and asking
 - **One upload = schema `up_<id>` + role `up_<id>_ro`**, made in one transaction and deleted together (24 hours by default, 20 tables at most).
 - **Questions run as the upload's own role**, never as the loader. The role reads one schema, read-only, with a 5-second limit.

@@ -14,6 +14,18 @@ CASES = yaml.safe_load((Path(__file__).parent / "cases.yaml").read_text(encoding
 
 
 def build(case: dict) -> tuple[bytes, str]:
+    if "sheets" in case:
+        import openpyxl
+
+        wb = openpyxl.Workbook()
+        wb.remove(wb.active)
+        for title, text in case["sheets"].items():
+            ws = wb.create_sheet(title)
+            for r in csv.reader(io.StringIO(text)):
+                ws.append([c or None for c in r])
+        buf = io.BytesIO()
+        wb.save(buf)
+        return buf.getvalue(), "case.xlsx"
     text = case["file"]
     if case.get("format") == "xlsx":
         import openpyxl
@@ -33,6 +45,8 @@ def score(split: str) -> dict:
     for c in (c for c in CASES if c["split"] == split):
         t = load_bytes(*build(c))
         issues = check(t)
+        if t.sheet != c.get("sheet", t.sheet):
+            issues = []                                  # the wrong sheet finds nothing
         got, want = {i.key for i in issues}, set(c["expected"])
         planted, found, false = planted + len(want), found + len(got & want), false + len(got - want)
         note = "".join([f" missed={sorted(want - got)}" if want - got else "", f" false={sorted(got - want)}" if got - want else ""])
@@ -49,7 +63,7 @@ def score(split: str) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--split", default="dev", choices=["dev", "holdout"])
+    ap.add_argument("--split", default="dev", choices=["dev", "real", "holdout"])
     ap.add_argument("--gate", action="store_true")
     a = ap.parse_args()
     s = score(a.split)

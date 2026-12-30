@@ -27,7 +27,7 @@ from agent.config import ROOT, Domain
 from agent.guards import redact
 
 from . import values as V
-from .checks import column_kind
+from .checks import column_kind, impossible
 from .load import Table
 
 UPLOAD_ID = re.compile(r"up_[0-9a-f]{16}")
@@ -98,14 +98,17 @@ def _hide(c: str) -> str:
 
 def _warn(name: str, bad: list[str], total: int, what: str) -> dict:
     shown = _hide(bad[0]).strip()[:30]
+    if what == "possible":
+        return {"en": f"{len(bad)} of {total} values in {name} can't be right (for example '{shown}') and are counted in this result.",
+                "ar": f"{len(bad)} من {total} قيم في {name} مستحيل تكون صح (مثال: '{shown}')، وداخلة في حساب النتيجة دي."}
     ar = {"numbers": "أرقام", "dates": "تواريخ"}[what]
     return {"en": f"{len(bad)} of {total} values in {name} are not {what} (for example '{shown}'), "
                   "so this result may leave them out.",
             "ar": f"{len(bad)} من {total} قيم في {name} مش {ar} (مثال: '{shown}')، فممكن النتيجة ماتكونش شاملاهم."}
 
 
-def _typed(name: str, cells: list[str]) -> Column:
-    kind = column_kind(cells)
+def _typed(name: str, cells: list[str], header: str = "") -> Column:
+    kind = column_kind(cells, header)
     if kind == "empty":
         return Column(name, "text", [None] * len(cells), notes=["no values"])
     if kind not in ("number", "date", "text"):
@@ -119,7 +122,8 @@ def _typed(name: str, cells: list[str]) -> Column:
         bad = [c for c in filled if not V.PLAIN.fullmatch(c)]
         if not bad:
             whole = all("." not in c and len(c.lstrip("-")) <= 18 for c in filled)
-            return Column(name, "bigint" if whole else "numeric", vals, notes=notes)
+            wrong = impossible(header, filled)
+            return Column(name, "bigint" if whole else "numeric", vals, notes=notes, warn=_warn(name, wrong, len(filled), "possible") if wrong else {})
         return Column(name, "text", vals, notes=notes + [f"kept as text: {len(bad)} value(s) are not plain numbers"],
                       warn=_warn(name, bad, len(filled), "numbers"))
     if kind == "date":
@@ -145,7 +149,7 @@ def plan(t: Table, reserved: set[str] = frozenset()) -> tuple[str, list[Column]]
     """Table name + typed columns. Pure: no database."""
     cols, used = [], set()
     for i, header in enumerate(t.columns):
-        col = _typed(identifier(header, f"column_{i + 1}", reserved), t.col(header))
+        col = _typed(identifier(header, f"column_{i + 1}", reserved), t.col(header), header)
         base, n = col.name, 1
         while col.name in used:
             n += 1
@@ -244,7 +248,7 @@ def domain_for(upload_id: str) -> Domain:
     meta = uploads().get(upload_id)
     if not meta or _expired(meta):
         raise UploadError("There is no loaded table with this id, or it has expired.")
-    text_only = "".join(f" {c} is text: some values do not fit a number or a date." for c in meta["warn"])
+    text_only = "".join(f" {c} is text: some values do not fit a number or a date." for c, w in meta["warn"].items() if " are not " in w["en"])
     masked = f" Masked: {', '.join(meta['masked'])}; each '#n' is a different person." if meta["masked"] else ""
     return Domain(
         name="upload", dir=ROOT, display_name="a company that uploaded one table", org="company",

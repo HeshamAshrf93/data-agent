@@ -43,6 +43,7 @@ Every model ships with its own eval (AUC / F1 / MAPE / CER) and is exposed to th
 ```bash
 python -m engineer check sales.xlsx                    # data-quality checks, nothing is changed
 python -m engineer clean sales.xlsx --approve all      # apply the safe fixes; or --approve 1,3
+python -m engineer clean sales.xlsx --approve all,3    # safe fixes + a decision of yours
 python -m engineer.evals.run --split dev --gate
 ```
 Finds duplicates, mixed or ambiguous dates, text numbers (Arabic digits, currencies), label typos, personal data, formulas and
